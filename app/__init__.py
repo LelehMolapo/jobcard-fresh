@@ -18,11 +18,11 @@ def load_user(user_id):
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    is_vercel = app.config.get('VERCEL') == '1' or os.environ.get('VERCEL') == '1'
 
     # Auto-migrate SQLite schema for new columns (no data loss).
     # Skip this on Vercel because project filesystem is read-only.
     try:
-        is_vercel = app.config.get('VERCEL') == '1' or os.environ.get('VERCEL') == '1'
         if (not is_vercel) and app.config.get('SQLALCHEMY_DATABASE_URI', '').startswith('sqlite:///'):
             from migrate_sqlite import main as migrate_sqlite_main
             migrate_sqlite_main()
@@ -33,29 +33,35 @@ def create_app():
     login_manager.init_app(app)
     migrate.init_app(app, db)
     
-    # Create tables (consider using migrations instead of create_all for schema changes)
+    # Create tables (prefer managed migrations in production).
+    # Keep this non-fatal so a bootstrap problem doesn't crash serverless startup.
     with app.app_context():
-        db.create_all()
+        try:
+            should_bootstrap = (not is_vercel) or os.environ.get('AUTO_DB_BOOTSTRAP', '0') == '1'
+            if should_bootstrap:
+                db.create_all()
 
-        # Create default users if they don't exist (Required for Vercel/SQLite demo)
-        if not User.query.first():
-            print("Seeding default users...")
-            users = [
-                {'username': 'admin', 'email': 'admin@company.com', 'password': 'admin123', 'department': 'admin'},
-                {'username': 'supervisor', 'email': 'supervisor@company.com', 'password': 'super123', 'department': 'production_supervisor'},
-                {'username': 'printing', 'email': 'printing@company.com', 'password': 'print123', 'department': 'printing'},
-                {'username': 'cmt', 'email': 'cmt@company.com', 'password': 'cmt123', 'department': 'cmt'},
-                {'username': 'tech', 'email': 'tech@company.com', 'password': 'tech123', 'department': 'technician'}
-            ]
-            for user_data in users:
-                user = User(
-                    username=user_data['username'],
-                    email=user_data['email'],
-                    department=user_data['department']
-                )
-                user.set_password(user_data['password'])
-                db.session.add(user)
-            db.session.commit()
+                # Create default users if they don't exist (local/dev bootstrap).
+                if not User.query.first():
+                    print("Seeding default users...")
+                    users = [
+                        {'username': 'admin', 'email': 'admin@company.com', 'password': 'admin123', 'department': 'admin'},
+                        {'username': 'supervisor', 'email': 'supervisor@company.com', 'password': 'super123', 'department': 'production_supervisor'},
+                        {'username': 'printing', 'email': 'printing@company.com', 'password': 'print123', 'department': 'printing'},
+                        {'username': 'cmt', 'email': 'cmt@company.com', 'password': 'cmt123', 'department': 'cmt'},
+                        {'username': 'tech', 'email': 'tech@company.com', 'password': 'tech123', 'department': 'technician'}
+                    ]
+                    for user_data in users:
+                        user = User(
+                            username=user_data['username'],
+                            email=user_data['email'],
+                            department=user_data['department']
+                        )
+                        user.set_password(user_data['password'])
+                        db.session.add(user)
+                    db.session.commit()
+        except Exception as e:
+            print(f"Database bootstrap warning: {e}")
     
     # Register blueprints
     from .blueprints.auth import auth_bp
