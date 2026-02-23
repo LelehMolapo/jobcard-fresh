@@ -7,7 +7,13 @@ class Config:
     if _db_url and _db_url.startswith('postgres://'):
         # SQLAlchemy expects postgresql://
         _db_url = _db_url.replace('postgres://', 'postgresql://', 1)
-    SQLALCHEMY_DATABASE_URI = _db_url or 'sqlite:///database.db'
+    # On Vercel, project filesystem is read-only. Use /tmp if no DATABASE_URL.
+    if _db_url:
+        SQLALCHEMY_DATABASE_URI = _db_url
+    elif os.environ.get('VERCEL') == '1':
+        SQLALCHEMY_DATABASE_URI = 'sqlite:////tmp/database.db'
+    else:
+        SQLALCHEMY_DATABASE_URI = 'sqlite:///database.db'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_pre_ping': True
