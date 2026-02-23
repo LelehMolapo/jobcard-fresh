@@ -1,0 +1,109 @@
+<style>
+    .kpi-shell {
+        border: 1px solid rgba(31, 42, 68, 0.12);
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(77,184,255,0.14), rgba(255,111,177,0.10), rgba(255,209,102,0.12));
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(120px, 1fr));
+        gap: 10px;
+    }
+    .kpi-card {
+        background: rgba(255,255,255,0.92);
+        border: 1px solid rgba(31,42,68,0.1);
+        border-radius: 12px;
+        padding: 10px 12px;
+        box-shadow: 0 6px 18px rgba(31,42,68,0.08);
+    }
+    .kpi-label {
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .kpi-value {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #1f2a44;
+        line-height: 1.1;
+    }
+    .kpi-meta {
+        font-size: 0.78rem;
+        color: #475569;
+        margin-top: 8px;
+    }
+    @media (max-width: 768px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+    }
+</style>
+
+<div class="kpi-shell" data-kpi-dept="{{ kpi_department or current_user.department }}" data-kpi-simple-dates="{{ '1' if kpi_simple_dates else '0' }}">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold" style="color:#1f2a44;">
+            <i class="fas fa-chart-line me-2"></i>{{ kpi_title or 'Department Snapshot' }}
+        </div>
+        <div class="small text-muted" id="kpi-updated">Live</div>
+    </div>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Pending</div>
+            <div class="kpi-value" id="kpi-pending">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Submitted</div>
+            <div class="kpi-value" id="kpi-submitted">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Completed</div>
+            <div class="kpi-value" id="kpi-completed">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Returned</div>
+            <div class="kpi-value" id="kpi-returned">0</div>
+        </div>
+    </div>
+    <div class="kpi-meta" id="kpi-cycle"></div>
+</div>
+
+<script>
+    (function () {
+        const shell = document.querySelector('.kpi-shell[data-kpi-dept]');
+        if (!shell) return;
+        const dept = shell.getAttribute('data-kpi-dept');
+        const simpleDates = shell.getAttribute('data-kpi-simple-dates') === '1';
+        const pendingEl = document.getElementById('kpi-pending');
+        const submittedEl = document.getElementById('kpi-submitted');
+        const completedEl = document.getElementById('kpi-completed');
+        const returnedEl = document.getElementById('kpi-returned');
+        const cycleEl = document.getElementById('kpi-cycle');
+        const updatedEl = document.getElementById('kpi-updated');
+
+        function render(kpi) {
+            pendingEl.textContent = kpi.pending ?? 0;
+            submittedEl.textContent = kpi.submitted ?? 0;
+            completedEl.textContent = kpi.completed ?? 0;
+            returnedEl.textContent = kpi.returned ?? 0;
+            cycleEl.textContent = simpleDates
+                ? `${kpi.pay_cycle_start} - ${kpi.pay_cycle_end}`
+                : `Performance cycle: ${kpi.pay_cycle_start} to payday ${kpi.pay_cycle_end} (resets day after payday)`;
+            const now = new Date();
+            updatedEl.textContent = `Updated ${now.toLocaleTimeString()}`;
+        }
+
+        function load() {
+            fetch(`/reports/api/department_kpis?department=${encodeURIComponent(dept)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.success && data.kpi) render(data.kpi);
+                })
+                .catch(() => {});
+        }
+
+        load();
+        setInterval(load, 20000);
+    })();
+</script>

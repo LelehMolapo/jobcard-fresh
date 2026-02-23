@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% macro render_job_card(job, work_option_key) %}
+<div class="card print-job-card shadow mb-3">
+    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <a href="#" data-bs-toggle="collapse" data-bs-target="#collapse-{{ job.id }}" class="text-primary">{{ job.job_number }} - {{ job.company_name }}</a>
+        </h6>
+        <div class="d-flex align-items-center">
+            {% if job.due_date %}
+                {% set days_until_due = (job.due_date - today_date).days %}
+                <span class="badge bg-{{ 'danger' if days_until_due < 0 else 'warning' if days_until_due <= 2 else 'info' }} me-3">
+                    Due: {{ job.due_date.strftime('%d %b') }}
+                </span>
+            {% endif %}
+            <div class="dropdown no-arrow">
+                <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink-{{ job.id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end shadow animated--fade-in" aria-labelledby="dropdownMenuLink-{{ job.id }}">
+                    <div class="dropdown-header">Actions:</div>
+                    <a class="dropdown-item" href="#" data-bs-toggle="collapse" data-bs-target="#collapse-{{ job.id }}">Expand/Collapse</a>
+                    <a class="dropdown-item" href="#">Report Issue</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body collapse" id="collapse-{{ job.id }}">
+        <!-- Job Details -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Product:</strong> {{ job.product_name }}</p>
+                <p class="mb-1"><strong>Quantity:</strong> {{ job.product_quantity }}</p>
+                <p class="mb-1"><strong>Dimensions:</strong> {{ job.product_dimensions or 'N/A' }}</p>
+            </div>
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Supervisor Note:</strong></p>
+                <div class="card bg-light p-2">{{ job.supervisor_note | nl2br if job.supervisor_note else 'No note from supervisor.' }}</div>
+            </div>
+        </div>
+        <hr>
+        
+        <!-- Checklist -->
+        <h5>Checklist: <span class="text-info">{{ work_option_key | replace('_', ' ') | title }}</span></h5>
+        {% set progress = job_meta[job.id].progress[work_option_key] %}
+        <div class="progress mb-3" style="height: 20px;">
+            <div class="progress-bar bg-success" role="progressbar" style="width: 0%;" data-progress-pct="{{ progress.pct }}" aria-valuenow="{{ progress.pct }}" aria-valuemin="0" aria-valuemax="100">{{ progress.pct }}%</div>
+        </div>
+
+        <form class="checklist-form" data-job-id="{{ job.id }}">
+            {% for task in tasks[work_option_key] %}
+            <div class="form-group">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input task-checkbox" id="task-{{ job.id }}-{{ task.key }}" data-task-key="{{ task.key }}" {% if job_meta[job.id].checklist[task.key] %}checked{% endif %}>
+                    <label class="custom-control-label" for="task-{{ job.id }}-{{ task.key }}">{{ task.label }}</label>
+                </div>
+                {% if task.upload %}
+                <div class="pl-4 mt-2">
+                    <div class="input-group">
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="file-{{ job.id }}-{{ task.key }}" data-task-key="{{ task.key }}">
+                            <label class="custom-file-label" for="file-{{ job.id }}-{{ task.key }}">Choose file...</label>
+                        </div>
+                        <div class="input-group-append">
+                            <button class="btn btn-outline-secondary upload-btn" type="button" data-job-id="{{ job.id }}">Upload</button>
+                        </div>
+                    </div>
+                    {% set file_path = job_meta[job.id].files[task.key] %}
+                    {% if file_path %}
+                    <small class="form-text text-muted">Current file: <a href="{{ url_for('static', filename='uploads/' + file_path) }}" target="_blank">View Uploaded File</a></small>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </form>
+        <hr>
+
+        <!-- Completion -->
+        <div class="completion-section">
+            <div class="form-group">
+                <label>Completion Notes</label>
+                <textarea class="form-control completion-note" placeholder="Add completion notes..."></textarea>
+            </div>
+            <button class="btn btn-success btn-icon-split complete-btn" data-job-id="{{ job.id }}" data-option="{{ work_option_key }}">
+                <span class="icon text-white-50"><i class="fas fa-check"></i></span>
+                <span class="text">Mark as Complete</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+
+{% block title %}Printing Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    .print-shell {
+        background: rgba(255,255,255,0.95);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 14px 30px rgba(0,0,0,0.08);
+    }
+    .stat-card {
+        background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+        border-radius: 15px;
+        padding: 18px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(255,255,255,0.2);
+        position: relative;
+        min-height: 160px;
+    }
+    .stat-card::before {
+        content:'';
+        position:absolute;
+        left:0; right:0; top:0;
+        height:4px;
+        border-radius: 15px 15px 0 0;
+        background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    }
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        margin-bottom: 10px;
+    }
+    .icon-primary { background: linear-gradient(135deg, var(--primary-color), #5a67d8); }
+    .icon-info { background: linear-gradient(135deg, #3fa9f5, #2563eb); }
+    .icon-success { background: linear-gradient(135deg, #2bb673, #1f8f58); }
+    .stat-number { font-size: 2rem; line-height: 1; margin: 0; font-weight: 700; color: #1f2a44; }
+    .stat-label { margin: 6px 0 0; color: #64748b; font-weight: 600; }
+    .quick-link {
+        border: none;
+        border-radius: 10px;
+        padding: 10px 14px;
+        min-height: 38px;
+        color: #fff;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+    .quick-link:hover { color: #fff; opacity: .92; }
+    .print-main-tabs .nav-link,
+    .print-sub-tabs .nav-link {
+        border-radius: 10px;
+        font-weight: 600;
+    }
+    .print-main-tabs .nav-link.active,
+    .print-sub-tabs .nav-link.active {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: #fff !important;
+        border-color: transparent;
+    }
+    .print-job-card {
+        border: 1px solid #e7effa;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(77,184,255,0.10), rgba(255,111,177,0.08), rgba(255,209,102,0.12));
+        box-shadow: 0 8px 20px rgba(31,42,68,0.06);
+    }
+    .print-job-card .btn {
+        min-height: 36px;
+        border-radius: 10px;
+    }
+</style>
+<div class="container-fluid">
+    <div class="print-shell">
+    <!-- Page Header -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-print me-2"></i>Printing Department</h1>
+        <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm"><i class="fas fa-chart-line fa-sm text-white-50"></i> Overview</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon icon-primary"><i class="fas fa-layer-group"></i></div>
+                <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                <p class="stat-label">Printing Queue</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon icon-info"><i class="fas fa-swatchbook"></i></div>
+                <h3 class="stat-number">{{ pending_jobs | selectattr('process_type', 'equalto', 'eco_solvent') | list | length }}</h3>
+                <p class="stat-label">Eco Solvent Jobs</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon icon-success"><i class="fas fa-shirt"></i></div>
+                <h3 class="stat-number">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | list | length }}</h3>
+                <p class="stat-label">Dye Sublimation Jobs</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="#eco-solvent" class="quick-link" data-bs-toggle="tab" style="background:linear-gradient(135deg, var(--primary-color), #5a67d8);"><i class="fas fa-spray-can"></i>Eco Solvent</a>
+        <a href="#dye-sub" class="quick-link" data-bs-toggle="tab" style="background:linear-gradient(135deg, #3fa9f5, #2563eb);"><i class="fas fa-fill-drip"></i>Dye Sublimation</a>
+        <a href="#paper-print" class="quick-link" data-bs-toggle="tab" style="background:linear-gradient(135deg, #2bb673, #1f8f58);"><i class="fas fa-file-lines"></i>Paper Print</a>
+    </div>
+
+    <!-- Main Process Tabs -->
+    <ul class="nav nav-tabs print-main-tabs" id="processTypeTabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="eco-solvent-tab" data-bs-toggle="tab" href="#eco-solvent" role="tab">
+                Eco-Solvent <span class="badge bg-warning text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'eco_solvent') | list | length }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="dye-sub-tab" data-bs-toggle="tab" href="#dye-sub" role="tab">
+                Dye Sublimation <span class="badge bg-warning text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | list | length }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="paper-print-tab" data-bs-toggle="tab" href="#paper-print" role="tab">
+                Paper Print <span class="badge bg-warning text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'paper_print') | list | length }}</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="tab-content pt-3">
+        <!-- ==================== ECO SOLVENT PANEL ==================== -->
+        <div class="tab-pane fade show active" id="eco-solvent" role="tabpanel">
+            <ul class="nav nav-pills print-sub-tabs mb-3" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="pill" href="#eco-design-only">Design Only <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'eco_solvent') | selectattr('eco_work_option', 'equalto', 'design_only') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#eco-print-only">Print Only <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'eco_solvent') | selectattr('eco_work_option', 'equalto', 'print_only') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#eco-design-print">Design & Print <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'eco_solvent') | selectattr('eco_work_option', 'equalto', 'design_and_print') | list | length }}</span></a>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="eco-design-only">
+                    {% for job in pending_jobs if job.process_type == 'eco_solvent' and job.eco_work_option == 'design_only' %}{{ render_job_card(job, 'design_only') }}{% else %}<div class="alert alert-secondary">No "Design Only" jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="eco-print-only">
+                    {% for job in pending_jobs if job.process_type == 'eco_solvent' and job.eco_work_option == 'print_only' %}{{ render_job_card(job, 'print_only') }}{% else %}<div class="alert alert-secondary">No "Print Only" jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="eco-design-print">
+                    {% for job in pending_jobs if job.process_type == 'eco_solvent' and job.eco_work_option == 'design_and_print' %}{{ render_job_card(job, 'design_and_print') }}{% else %}<div class="alert alert-secondary">No "Design & Print" jobs pending.</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DYE SUBLIMATION PANEL ==================== -->
+        <div class="tab-pane fade" id="dye-sub" role="tabpanel">
+            <ul class="nav nav-pills print-sub-tabs mb-3" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="pill" href="#dye-print-only">Print Only <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | selectattr('dye_work_option', 'equalto', 'print_only') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#dye-press-only">Press Only <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | selectattr('dye_work_option', 'equalto', 'press_only') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#dye-print-press-print">Print & Press (Print) <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | selectattr('dye_work_option', 'equalto', 'print_and_press') | selectattr('dye_substage', 'equalto', 'print') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#dye-print-press-press">Print & Press (Press) <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'dye_sublimation') | selectattr('dye_work_option', 'equalto', 'print_and_press') | selectattr('dye_substage', 'equalto', 'press') | list | length }}</span></a>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="dye-print-only">
+                    {% for job in pending_jobs if job.process_type == 'dye_sublimation' and job.dye_work_option == 'print_only' %}{{ render_job_card(job, 'print_only') }}{% else %}<div class="alert alert-secondary">No "Print Only" jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="dye-press-only">
+                    {% for job in pending_jobs if job.process_type == 'dye_sublimation' and job.dye_work_option == 'press_only' %}{{ render_job_card(job, 'press_only') }}{% else %}<div class="alert alert-secondary">No "Press Only" jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="dye-print-press-print">
+                    {% for job in pending_jobs if job.process_type == 'dye_sublimation' and job.dye_work_option == 'print_and_press' and job.dye_substage == 'print' %}{{ render_job_card(job, 'print_and_press') }}{% else %}<div class="alert alert-secondary">No "Print & Press" jobs in the print phase.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="dye-print-press-press">
+                    {% for job in pending_jobs if job.process_type == 'dye_sublimation' and job.dye_work_option == 'print_and_press' and job.dye_substage == 'press' %}{{ render_job_card(job, 'print_and_press') }}{% else %}<div class="alert alert-secondary">No "Print & Press" jobs in the press phase.</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PAPER PRINT PANEL ==================== -->
+        <div class="tab-pane fade" id="paper-print" role="tabpanel">
+            <ul class="nav nav-pills print-sub-tabs mb-3" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="pill" href="#paper-books">Books <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'paper_print') | selectattr('paper_work_option', 'equalto', 'paper_books') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#paper-receipts">Receipts <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'paper_print') | selectattr('paper_work_option', 'equalto', 'paper_receipts') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#paper-tickets">Tickets <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'paper_print') | selectattr('paper_work_option', 'equalto', 'paper_tickets') | list | length }}</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#paper-other">Other <span class="badge bg-light text-dark ms-1">{{ pending_jobs | selectattr('process_type', 'equalto', 'paper_print') | selectattr('paper_work_option', 'equalto', 'paper_other') | list | length }}</span></a>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="paper-books">
+                    {% for job in pending_jobs if job.process_type == 'paper_print' and job.paper_work_option == 'paper_books' %}{{ render_job_card(job, 'paper_books') }}{% else %}<div class="alert alert-secondary">No book printing jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="paper-receipts">
+                    {% for job in pending_jobs if job.process_type == 'paper_print' and job.paper_work_option == 'paper_receipts' %}{{ render_job_card(job, 'paper_receipts') }}{% else %}<div class="alert alert-secondary">No receipt printing jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="paper-tickets">
+                    {% for job in pending_jobs if job.process_type == 'paper_print' and job.paper_work_option == 'paper_tickets' %}{{ render_job_card(job, 'paper_tickets') }}{% else %}<div class="alert alert-secondary">No ticket printing jobs pending.</div>{% endfor %}
+                </div>
+                <div class="tab-pane fade" id="paper-other">
+                    {% for job in pending_jobs if job.process_type == 'paper_print' and job.paper_work_option == 'paper_other' %}{{ render_job_card(job, 'paper_other') }}{% else %}<div class="alert alert-secondary">No other paper printing jobs pending.</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.progress-bar[data-progress-pct]').forEach((bar) => {
+        const pct = parseInt(bar.getAttribute('data-progress-pct') || '0', 10);
+        const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+        bar.style.width = safePct + '%';
+        bar.setAttribute('aria-valuenow', String(safePct));
+        bar.textContent = safePct + '%';
+    });
+
+    function updateProgress(form) {
+        const checkboxes = form.querySelectorAll('.task-checkbox');
+        const done = form.querySelectorAll('.task-checkbox:checked').length;
+        const total = checkboxes.length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const progressBar = form.closest('.card-body')?.querySelector('.progress-bar');
+        if (!progressBar) return;
+        progressBar.style.width = pct + '%';
+        progressBar.setAttribute('aria-valuenow', String(pct));
+        progressBar.textContent = pct + '%';
+    }
+
+    document.addEventListener('change', function(e) {
+        if (e.target.matches('.task-checkbox')) {
+            const checkbox = e.target;
+            const form = checkbox.closest('.checklist-form');
+            if (!form) return;
+            const jobId = form.getAttribute('data-job-id');
+            const taskKey = checkbox.getAttribute('data-task-key');
+            const isDone = checkbox.checked;
+
+            updateProgress(form);
+
+            fetch(`{{ url_for('printing.update_task', job_id=0) }}`.replace('0', jobId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ task_key: taskKey, done: isDone })
+            }).then(async (response) => {
+                if (!response.ok) {
+                    const payload = await response.json().catch(() => ({}));
+                    throw new Error(payload.error || 'Unable to update task');
+                }
+            }).catch((err) => {
+                alert('Error updating task: ' + err.message);
+                checkbox.checked = !isDone;
+                updateProgress(form);
+            });
+            return;
+        }
+
+        if (e.target.matches('.custom-file-input')) {
+            const fileName = (e.target.value || '').split('\\').pop();
+            const label = e.target.nextElementSibling;
+            if (label && label.classList.contains('custom-file-label')) {
+                label.classList.add('selected');
+                label.textContent = fileName || 'Choose file...';
+            }
+        }
+    });
+
+    document.querySelectorAll('.complete-btn').forEach((button) => {
+        button.addEventListener('click', function() {
+            const jobId = button.getAttribute('data-job-id');
+            const option = button.getAttribute('data-option');
+            const note = button.closest('.completion-section')?.querySelector('.completion-note')?.value || '';
+            if (!note.trim()) {
+                alert('Completion note is required.');
+                return;
+            }
+
+            button.disabled = true;
+            const textSpan = button.querySelector('.text');
+            if (textSpan) textSpan.textContent = 'Completing...';
+
+            fetch(`{{ url_for('printing.complete', job_id=0) }}`.replace('0', jobId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ option: option, completion_note: note })
+            })
+            .then(async (response) => {
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error || 'Unable to complete job');
+                }
+                if (payload.next_phase === 'press') {
+                    alert('Print phase complete. The job has been moved to the "Press" phase.');
+                } else {
+                    alert('Job completed and sent to Supervisor for dispatch review.');
+                }
+                location.reload();
+            })
+            .catch((err) => {
+                alert('Error completing job: ' + err.message);
+                button.disabled = false;
+                if (textSpan) textSpan.textContent = 'Mark as Complete';
+            });
+        });
+    });
+
+    document.querySelectorAll('.upload-btn').forEach((button) => {
+        button.addEventListener('click', function() {
+            const jobId = button.getAttribute('data-job-id');
+            const group = button.closest('.input-group');
+            const fileInput = group ? group.querySelector('input[type="file"]') : null;
+            const taskKey = fileInput ? fileInput.getAttribute('data-task-key') : '';
+            if (!fileInput || !fileInput.files.length) {
+                alert('Please select a file to upload.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('task_key', taskKey);
+
+            button.disabled = true;
+            button.textContent = 'Uploading...';
+
+            fetch(`{{ url_for('printing.upload_task_file', job_id=0) }}`.replace('0', jobId), {
+                method: 'POST',
+                body: formData
+            })
+            .then(async (response) => {
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok || payload.error) {
+                    throw new Error(payload.error || 'Unable to upload file');
+                }
+                alert('File uploaded successfully.');
+                location.reload();
+            })
+            .catch((err) => {
+                alert('Error uploading file: ' + err.message);
+                button.disabled = false;
+                button.textContent = 'Upload';
+            });
+        });
+    });
+
+    document.querySelectorAll('a[data-bs-toggle="tab"], a[data-bs-toggle="pill"]').forEach((tabLink) => {
+        tabLink.addEventListener('shown.bs.tab', function(e) {
+            localStorage.setItem('activeTab', e.target.getAttribute('href'));
+        });
+    });
+
+    const activeTab = localStorage.getItem('activeTab');
+    if (activeTab) {
+        const mainTabLink = document.querySelector(`.nav-tabs a[href="${activeTab}"]`);
+        if (mainTabLink) {
+            bootstrap.Tab.getOrCreateInstance(mainTabLink).show();
+        } else {
+            const pillLink = document.querySelector(`.nav-pills a[href="${activeTab}"]`);
+            if (pillLink) {
+                const parentPane = pillLink.closest('.tab-pane');
+                const parentTabLink = parentPane ? document.querySelector(`.nav-tabs a[href="#${parentPane.id}"]`) : null;
+                if (parentTabLink) bootstrap.Tab.getOrCreateInstance(parentTabLink).show();
+                bootstrap.Tab.getOrCreateInstance(pillLink).show();
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

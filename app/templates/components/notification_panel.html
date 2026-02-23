@@ -1,0 +1,304 @@
+<!-- Notification Panel Partial Template -->
+<!-- Include this in the main content area of any dashboard to show admin messages -->
+{% set notifications = notifications|default({'comments': [], 'system': []}) %}
+
+<style>
+    .notification-panel {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        width: 350px;
+        max-height: 500px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        overflow: hidden;
+        z-index: 1050;
+        display: none;
+    }
+
+    .notification-panel.show {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .notification-header {
+        background: linear-gradient(135deg, #4db8ff 0%, #ff6fb1 100%);
+        color: white;
+        padding: 15px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .notification-close {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        font-size: 1.2rem;
+    }
+
+    .notification-list {
+        overflow-y: auto;
+        flex: 1;
+        max-height: 400px;
+    }
+
+    .notification-item {
+        padding: 15px;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .notification-item:hover {
+        background: #f7fafc;
+    }
+
+    .notification-item.unread {
+        background: #f3fbff;
+        border-left: 4px solid #4db8ff;
+    }
+
+    .notification-item-title {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 5px;
+        font-size: 0.95rem;
+    }
+
+    .notification-item-msg {
+        font-size: 0.85rem;
+        color: #718096;
+        line-height: 1.4;
+    }
+
+    .notification-item-time {
+        font-size: 0.75rem;
+        color: #a0aec0;
+        margin-top: 8px;
+    }
+
+    .notification-priority {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-top: 8px;
+    }
+
+    .priority-urgent {
+        background: #ffe6e6;
+        color: #f56565;
+    }
+
+    .priority-high {
+        background: #fff5e6;
+        color: #ed8936;
+    }
+
+    .priority-normal {
+        background: #e6f5ff;
+        color: #4299e1;
+    }
+
+    .notification-empty {
+        padding: 40px 20px;
+        text-align: center;
+        color: #718096;
+    }
+
+    .notification-badge {
+        position: fixed;
+        top: 75px;
+        right: 20px;
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #4db8ff 0%, #ff6fb1 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: white;
+        font-weight: 600;
+        z-index: 1049;
+        box-shadow: 0 5px 15px rgba(77, 184, 255, 0.35);
+        transition: all 0.3s ease;
+    }
+
+    .notification-badge:hover {
+        transform: scale(1.1);
+    }
+
+    .notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #ffd166;
+        color: #1f2a44;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    @media (max-width: 768px) {
+        .notification-panel {
+            width: calc(100% - 40px);
+            right: 20px;
+            left: 20px;
+        }
+
+        .notification-badge {
+            top: 80px;
+            right: 30px;
+        }
+    }
+</style>
+
+<!-- Notification Badge Toggle Button -->
+{% if unread_count|default(0) > 0 %}
+<div class="notification-badge" onclick="toggleNotificationPanel()" title="View messages">
+    <i class="fas fa-bell"></i>
+    <div class="notification-count">{{ unread_count|default(0) }}</div>
+</div>
+{% endif %}
+
+<!-- Notification Panel -->
+<div class="notification-panel" id="notificationPanel">
+    <div class="notification-header">
+        <span><i class="fas fa-envelope"></i> Notifications</span>
+        <div>
+            <button class="btn btn-sm btn-light me-2" onclick="markAllNotificationsRead()">Mark All Read</button>
+            <button class="notification-close" onclick="toggleNotificationPanel()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    
+    <div class="notification-list">
+        {% if notifications.comments %}
+            {% for comment in notifications.comments %}
+            <div class="notification-item unread" data-comment-id="{{ comment.id }}" onclick="viewComment(this.getAttribute('data-comment-id'))">
+                <div class="notification-item-title">{{ comment.subject }}</div>
+                <div class="notification-item-msg">{{ comment.message }}</div>
+                {% if comment.priority != 'normal' %}
+                <span class="notification-priority priority-{{ comment.priority }}">
+                    {{ comment.priority.upper() }}
+                </span>
+                {% endif %}
+                <div class="notification-item-time">
+                    <i class="fas fa-clock"></i> {{ comment.created_at.strftime('%H:%M') }}
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% if notifications.system %}
+            {% for notif in notifications.system %}
+            <div class="notification-item unread" data-notif-id="{{ notif.id }}" data-job-id="{{ notif.job_id }}" onclick="markNotificationRead(this.getAttribute('data-notif-id'), this)">
+                <div class="notification-item-title">{{ notif.type.replace('_', ' ').title() }}</div>
+                <div class="notification-item-msg">{{ notif.message }}</div>
+                <div class="notification-item-time">
+                    <i class="fas fa-clock"></i> {{ notif.created_at.strftime('%H:%M') }}
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% if not notifications.comments and not notifications.system %}
+        <div class="notification-empty">
+            <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i>
+            <p>No messages yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function toggleNotificationPanel() {
+        const panel = document.getElementById('notificationPanel');
+        if (panel) {
+            panel.classList.toggle('show');
+        }
+    }
+
+    function viewComment(commentId) {
+        // Mark as read
+        fetch(`/notifications/api/mark_comment_read/${commentId}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        }).then(() => {
+            location.reload();
+        });
+    }
+
+    function viewJob(jobId) {
+        // Could navigate to job details or show timeline
+        console.log('View job:', jobId);
+    }
+
+    function markNotificationRead(notificationId, el) {
+        if (!notificationId) return;
+        fetch(`/notifications/api/mark_notification_read/${notificationId}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        }).then(() => {
+            if (el) el.classList.remove('unread');
+            location.reload();
+        });
+    }
+
+    function markAllNotificationsRead() {
+        fetch(`/notifications/api/mark_all_read`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        }).then(() => location.reload());
+    }
+
+    // Sound notification for new messages
+    (function playNotificationSoundIfNeeded() {
+        const count = {{ unread_count|default(0) }};
+        if (!count) return;
+        const key = 'last_unread_count';
+        const prev = parseInt(localStorage.getItem(key) || '0', 10);
+        if (count > prev) {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'square';
+                o.frequency.value = 880;
+                g.gain.value = 0.25;
+                o.connect(g);
+                g.connect(ctx.destination);
+                o.start();
+                setTimeout(() => { o.frequency.value = 1040; }, 120);
+                setTimeout(() => { o.frequency.value = 1320; }, 220);
+                setTimeout(() => { o.stop(); ctx.close(); }, 360);
+            } catch (e) {
+                // ignore audio errors
+            }
+        }
+        localStorage.setItem(key, String(count));
+    })();
+
+    // Close notification panel when clicking outside
+    document.addEventListener('click', function(event) {
+        const panel = document.getElementById('notificationPanel');
+        const badge = document.querySelector('.notification-badge');
+        if (panel && badge && !panel.contains(event.target) && !badge.contains(event.target)) {
+            panel.classList.remove('show');
+        }
+    });
+</script>

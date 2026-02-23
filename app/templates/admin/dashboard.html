@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard - Digital Job Card System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4db8ff;
+            --secondary-color: #ff6fb1;
+            --success-color: #2bb673;
+            --warning-color: #f6c453;
+            --danger-color: #ef476f;
+            --info-color: #3fa9f5;
+            --dark-color: #1f2a44;
+            --light-color: #f7fafc;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #4db8ff 0%, #ff6fb1 60%, #ffd166 100%);
+            min-height: 100vh;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            min-height: calc(100vh - 80px);
+            padding: 30px 20px;
+        }
+
+        .content-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            margin-bottom: 15px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-icon:hover {
+            transform: rotateY(15deg) rotateX(15deg);
+        }
+        
+        .stat-icon::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: -5px;
+            bottom: -5px;
+            background: inherit;
+            border-radius: inherit;
+            opacity: 0.3;
+            z-index: -1;
+            transform: translateZ(-10px);
+        }
+        
+        .icon-primary { background: linear-gradient(135deg, var(--primary-color), #5a67d8); }
+        .icon-success { background: linear-gradient(135deg, var(--success-color), #38a169); }
+        .icon-warning { background: linear-gradient(135deg, var(--warning-color), #dd6b20); }
+        .icon-danger { background: linear-gradient(135deg, var(--danger-color), #e53e3e); }
+        .icon-info { background: linear-gradient(135deg, var(--info-color), #3182ce); }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin: 0;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            color: #718096;
+            font-weight: 500;
+            margin-top: 5px;
+        }
+        
+        .stat-change {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .change-positive { color: var(--success-color); }
+        .change-negative { color: var(--danger-color); }
+        
+        .job-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        
+        .job-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        }
+        
+        .job-card.status-success { border-left-color: var(--success-color); }
+        .job-card.status-warning { border-left-color: var(--warning-color); }
+        .job-card.status-danger { border-left-color: var(--danger-color); }
+        .job-card.status-info { border-left-color: var(--info-color); }
+        
+        .job-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .job-number {
+            font-weight: 600;
+            color: var(--dark-color);
+            font-size: 1.1rem;
+        }
+        
+        .job-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-success {
+            background: rgba(72, 187, 120, 0.1);
+            color: var(--success-color);
+        }
+        
+        .status-warning {
+            background: rgba(237, 137, 54, 0.1);
+            color: var(--warning-color);
+        }
+        
+        .status-danger {
+            background: rgba(245, 101, 101, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .status-info {
+            background: rgba(66, 153, 225, 0.1);
+            color: var(--info-color);
+        }
+        
+        .action-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #4db8ff, #ff6fb1) !important;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            color: #fff !important;
+        }
+        
+        .nav-link {
+            color: #fff !important;
+            font-weight: 500;
+        }
+        
+        .progress-ring {
+            width: 60px;
+            height: 60px;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+        }
+        
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 4;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        .progress-ring .background {
+            stroke: rgba(0, 0, 0, 0.1);
+        }
+        
+        .progress-ring .progress {
+            stroke: var(--primary-color);
+            stroke-dasharray: 157;
+            stroke-dashoffset: 157;
+            animation: progress 2s ease-in-out forwards;
+        }
+        
+        @keyframes progress {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="#" style="display: flex; align-items: center;">
+                <img src="{{ url_for('static', filename='images/blueprint.jpg') }}" alt="Blueprint Logo" 
+                     style="height: 35px; width: 35px; object-fit: cover; border-radius: 6px; margin-right: 12px;"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                <i class="fas fa-clipboard-list" style="display: none; margin-right: 12px; color: var(--primary-color);"></i>
+                Digital Job Card System
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link" style="pointer-events:none;">
+                    <i class="fas fa-user me-1"></i>{{ current_user.username }}
+                </span>
+                <a class="nav-link" href="{{ url_for('communication.chat') }}">
+                    <i class="fas fa-comments me-1"></i>
+                    Communication
+                </a>
+                <a class="nav-link" href="/auth/profile">
+                    <i class="fas fa-user me-1"></i>
+                    Profile
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                    <i class="fas fa-sign-out-alt me-1"></i>
+                    Logout
+                </a>
+                <span class="nav-link" id="liveClock" style="pointer-events: none;"></span>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="main-container">
+        <div class="content-wrapper">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="section-title">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Admin Dashboard
+                </h1>
+            </div>
+        </div>
+        
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card" id="stat-pending" onclick="window.location.href='{{ url_for('admin.view_jobs', filter='pending') }}'">
+                    <div class="stat-icon icon-primary floating">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                    <p class="stat-label">Pending Jobs</p>
+                    <div class="stat-change change-positive">
+                        <i class="fas fa-arrow-up"></i> +12% from last week
+                    </div>
+                    <svg class="progress-ring">
+                        <circle class="background" cx="30" cy="30" r="25"></circle>
+                        <circle class="progress" cx="30" cy="30" r="25" style="stroke-dashoffset: {{ 157 - (pending_jobs|length * 10) }}"></circle>
+                    </svg>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="stat-card" id="stat-completed" onclick="window.location.href='{{ url_for('admin.view_jobs', filter='completed') }}'">
+                    <div class="stat-icon icon-success pulse">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h3 class="stat-number">{{ completed_jobs_count }}</h3>
+                    <p class="stat-label">Completed Jobs</p>
+                    <div class="stat-change change-positive">
+                        <i class="fas fa-arrow-up"></i> +8% from last week
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="stat-card" id="stat-due_today" onclick="window.location.href='{{ url_for('admin.view_jobs', filter='due_today') }}'">
+                    <div class="stat-icon icon-warning">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h3 class="stat-number">{{ due_today_count }}</h3>
+                    <p class="stat-label">Due Today</p>
+                    <div class="stat-change change-negative">
+                        <i class="fas fa-arrow-down"></i> -3% from yesterday
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="stat-card" id="stat-overdue" onclick="window.location.href='{{ url_for('admin.view_jobs', filter='overdue') }}'">
+                    <div class="stat-icon icon-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h3 class="stat-number">{{ overdue_count }}</h3>
+                    <p class="stat-label">Overdue</p>
+                    <div class="stat-change change-negative">
+                        <i class="fas fa-arrow-up"></i> +1 from yesterday
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h4 class="section-title">
+                        <i class="fas fa-bolt"></i>
+                        Quick Actions
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.create_job') }}" class="action-btn w-100 text-center">
+                                <i class="fas fa-plus-circle"></i>
+                                Create New Job
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.export_data') }}" class="action-btn w-100 text-center" style="background: linear-gradient(135deg, var(--success-color), #38a169);">
+                                <i class="fas fa-file-export"></i>
+                                Export Data
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.reports') }}" class="action-btn w-100 text-center" style="background: linear-gradient(135deg, var(--info-color), #3182ce);">
+                                <i class="fas fa-chart-bar"></i>
+                                View Reports
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.view_jobs') }}" class="action-btn w-100 text-center" style="background: linear-gradient(135deg, var(--dark-color), #2d3748);">
+                                <i class="fas fa-table"></i>
+                                All Jobcards
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Jobs Overview with Tabs -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="chart-container">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h4 class="section-title" style="margin-bottom:0;">
+                            <i class="fas fa-list-alt"></i>
+                            Jobs
+                        </h4>
+                        <div class="btn-group" role="group" aria-label="Jobs Tabs">
+                            <button id="tab-pending" class="btn btn-sm btn-outline-primary active" onclick="showTab('pending')">Pending</button>
+                            <button id="tab-returns" class="btn btn-sm btn-outline-danger" onclick="showTab('returns')">Returns <span id="returned-count" class="badge bg-danger ms-1">{{ returned_jobs_count }}</span></button>
+                            
+                        </div>
+                    </div>
+
+                    <div id="tab-content" class="mt-3">
+                        <div id="panel-pending">
+                            {% if pending_jobs %}
+                                {% for job_data in pending_jobs %}
+                                    <div class="job-card status-{{ job_data.status_color }}" data-job-id="{{ job_data.job.id }}">
+                                        <div class="job-header">
+                                            <div class="job-number">
+                                                <i class="fas fa-hashtag me-1"></i>
+                                                {{ job_data.job.job_number }}
+                                            </div>
+                                            <span class="job-status status-{{ job_data.status_color }}">
+                                                {% if job_data.status_color == 'success' %}
+                                                    <i class="fas fa-check"></i> On Track
+                                                {% elif job_data.status_color == 'warning' %}
+                                                    <i class="fas fa-clock"></i> Due Soon
+                                                {% elif job_data.status_color == 'danger' %}
+                                                    <i class="fas fa-exclamation"></i> Overdue
+                                                {% else %}
+                                                    <i class="fas fa-info"></i> In Progress
+                                                {% endif %}
+                                            </span>
+                                            {% if job_data.job.status == 'returned' %}
+                                                <span class="badge bg-danger ms-2">Returned from Dispatch</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <p class="mb-1">
+                                                    <i class="fas fa-building me-2 text-muted"></i>
+                                                    <strong>{{ job_data.job.company_name }}</strong>
+                                                </p>
+                                                <p class="mb-1 text-muted">
+                                                    <i class="fas fa-box me-2"></i>
+                                                    {{ job_data.job.product_name or 'N/A' }}
+                                                </p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <p class="mb-1 text-muted">
+                                                    <i class="fas fa-calendar me-2"></i>
+                                                    Due: {{ job_data.job.due_date.strftime('%d/%m/%y') if job_data.job.due_date else 'N/A' }}
+                                                </p>
+                                                <p class="mb-0 text-muted">
+                                                    <i class="fas fa-map-marker-alt me-2"></i>
+                                                    Current Stage: {{ job_data.job.current_stage.replace('_',' ')|title }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3">
+                                            <button class="btn btn-sm btn-outline-primary me-2" onclick="completeJob({{ job_data.job.id }})">
+                                                <i class="fas fa-check me-1"></i>
+                                                Submit to Production Supervisor
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary" onclick="viewJob({{ job_data.job.id }})">
+                                                <i class="fas fa-eye me-1"></i>
+                                                View Details
+                                            </button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No pending jobs</h5>
+                                    <p class="text-muted">All jobs are up to date!</p>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div id="panel-returns" style="display:none;">
+                            {% if returned_jobs %}
+                                {% for job in returned_jobs %}
+                                    <div class="job-card status-danger" data-job-id="{{ job.id }}">
+                                        <div class="job-header">
+                                            <div class="job-number">
+                                                <i class="fas fa-hashtag me-1"></i>
+                                                {{ job.job_number }}
+                                            </div>
+                                            <span class="job-status status-danger">Returned from Dispatch</span>
+                                        </div>
+                                        <p><strong>{{ job.company_name }}</strong></p>
+                                        <p class="text-muted">Return to: {{ (job.return_to_stage or '')|replace('_',' ')|title }}</p>
+                                        <p class="text-muted">Reason: {{ job.return_reason or 'No reason provided' }}</p>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-4 text-muted">No returned jobs</div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="chart-container">
+                    <h4 class="section-title">
+                        <i class="fas fa-chart-pie"></i>
+                        Job Status Overview
+                    </h4>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container mt-4">
+                    <h4 class="section-title">
+                        <i class="fas fa-bell"></i>
+                        Recent Activity
+                    </h4>
+                    {% if activities %}
+                        {% for act in activities[:3] %}
+                        <div class="activity-item mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="stat-icon me-3" style="width: 40px; height: 40px; font-size: 16px;">
+                                    {% if act.type == 'job_created' %}
+                                        <i class="fas fa-plus"></i>
+                                    {% elif act.type == 'job_returned' %}
+                                        <i class="fas fa-undo"></i>
+                                    {% else %}
+                                        <i class="fas fa-info"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">{{ act.message }}</p>
+                                    <small class="text-muted">{{ act.time }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No recent activity.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="adminDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Job Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="adminDetailsContent" class="text-muted">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% include 'components/notification_panel.html' %}
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+        <div id="adminToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div id="adminToastBody" class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = new Intl.DateTimeFormat('en-ZA', {
+                timeZone: 'Africa/Johannesburg',
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            }).format(now);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        const adminToastEl = document.getElementById('adminToast');
+        const adminToastBody = document.getElementById('adminToastBody');
+        const adminToast = new bootstrap.Toast(adminToastEl, { delay: 3500 });
+
+        function showToast(message, type = 'success') {
+            adminToastBody.textContent = message;
+            adminToastEl.classList.remove('bg-success', 'bg-danger', 'bg-warning', 'bg-info');
+            const cls = type === 'error' ? 'bg-danger' : (type === 'warning' ? 'bg-warning' : (type === 'info' ? 'bg-info' : 'bg-success'));
+            adminToastEl.classList.add(cls);
+            adminToast.show();
+        }
+
+        // Status Chart
+        const ctx = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'In Progress', 'Returned', 'Completed', 'Overdue'],
+                datasets: [{
+                    data: [{{ pending_jobs|length }}, 8, {{ returned_jobs_count }}, {{ completed_jobs_count }}, 2],
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(66, 153, 225, 0.8)',
+                        'rgba(250, 112, 154, 0.85)',
+                        'rgba(72, 187, 120, 0.8)',
+                        'rgba(245, 101, 101, 0.8)'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 1,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Tab Management
+        function showTab(which) {
+            document.getElementById('panel-pending').style.display = which === 'pending' ? '' : 'none';
+            document.getElementById('panel-returns').style.display = which === 'returns' ? '' : 'none';
+            document.getElementById('tab-pending').classList.toggle('active', which === 'pending');
+            document.getElementById('tab-returns').classList.toggle('active', which === 'returns');
+        }
+
+        // Job Actions
+        function completeJob(jobId) {
+            fetch(`/admin/complete_admin/${jobId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message || 'Job completed successfully!', 'success');
+                    const el = document.querySelector(`[data-job-id='${jobId}']`);
+                    if (el) el.remove();
+                } else {
+                    showToast('Error completing job: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error completing job', 'error');
+            });
+        }
+        
+        function viewJob(jobId) {
+            fetch(`/admin/job_details/${jobId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    return;
+                }
+                const rows = [
+                    ['Job Number', data.job_number],
+                    ['Company', data.company_name],
+                    ['Contact', data.contact_person],
+                    ['Telephone', data.telephone],
+                    ['Email', data.email],
+                    ['Order Date', data.order_date],
+                    ['Due Date', data.due_date],
+                    ['PO Number', data.po_number],
+                    ['Product', data.product_name],
+                    ['Product Code', data.product_code],
+                    ['Material', data.product_material],
+                    ['Dimensions', data.product_dimensions],
+                    ['Quantity', data.product_quantity],
+                    ['Payment Status', data.payment_status],
+                    ['Process Type', data.process_type],
+                    ['Status', data.status],
+                    ['Current Stage', (data.current_stage || '').replaceAll('_', ' ')],
+                    ['Admin Note', data.admin_note || ''],
+                    ['Supervisor Note', data.supervisor_note || ''],
+                    ['Required Materials', data.required_materials || ''],
+                    ['Return Reason', data.return_reason || '']
+                ];
+
+                let html = '<div class="table-responsive"><table class="table table-sm">';
+                rows.forEach(([k, v]) => {
+                    html += `<tr><th style="width:180px;">${k}</th><td>${v || ''}</td></tr>`;
+                });
+                if (data.client_design_url) {
+                    html += `<tr><th>Client Design</th><td><a href="${data.client_design_url}" target="_blank">View File</a></td></tr>`;
+                }
+                if (data.supervisor_design_url) {
+                    html += `<tr><th>Supervisor Design</th><td><a href="${data.supervisor_design_url}" target="_blank">View File</a></td></tr>`;
+                }
+                html += '</table></div>';
+                document.getElementById('adminDetailsContent').innerHTML = html;
+                const modal = new bootstrap.Modal(document.getElementById('adminDetailsModal'));
+                modal.show();
+            })
+            .catch(() => {});
+        }
+        
+        // Add some interactive animations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animate stat numbers on load
+            const statNumbers = document.querySelectorAll('.stat-number');
+            statNumbers.forEach(stat => {
+                const finalValue = parseInt(stat.textContent);
+                let currentValue = 0;
+                const increment = finalValue / 20;
+                const timer = setInterval(() => {
+                    currentValue += increment;
+                    if (currentValue >= finalValue) {
+                        stat.textContent = finalValue;
+                        clearInterval(timer);
+                    } else {
+                        stat.textContent = Math.floor(currentValue);
+                    }
+                }, 50);
+            });
+        });
+    </script>
+</body>
+</html>
+
+

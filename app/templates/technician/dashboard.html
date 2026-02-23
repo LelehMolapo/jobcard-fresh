@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Technicians - Digital Job Card System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color:#4db8ff;
+            --secondary-color:#ff6fb1;
+            --accent-color:#ffd166;
+            --dark:#1f2a44;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, rgba(77,184,255,0.20), transparent 50%),
+                        radial-gradient(circle at bottom right, rgba(255,111,177,0.20), transparent 50%),
+                        #f7fbff;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color:#fff;
+            padding:16px 0;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        .tab-shell {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+        .nav-tabs .nav-link {
+            font-weight: 700;
+            color: var(--dark);
+            border-radius: 10px;
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+        }
+        .card-job {
+            border: 1px solid #e7effa;
+            border-radius: 16px;
+            padding: 18px;
+            background: linear-gradient(135deg, rgba(77,184,255,0.10), rgba(255,111,177,0.08), rgba(255,209,102,0.12));
+            margin-bottom: 14px;
+        }
+        .btn-action {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            border: none;
+            color: #1f2a44;
+            font-weight: 700;
+            border-radius: 10px;
+            min-height: 38px;
+        }
+        .pill {
+            background: rgba(255, 209, 102, 0.3);
+            color: #8a6d1d;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .task-list label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(77,184,255,0.12);
+            color: var(--dark);
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin: 4px 6px 4px 0;
+        }
+        .task-list input {
+            accent-color: var(--secondary-color);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+            border-radius: 15px;
+            padding: 18px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+            min-height: 160px;
+        }
+        .stat-card::before {
+            content:'';
+            position:absolute;
+            left:0; right:0; top:0;
+            height:4px;
+            border-radius: 15px 15px 0 0;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .icon-primary { background: linear-gradient(135deg, var(--primary-color), #5a67d8); }
+        .icon-info { background: linear-gradient(135deg, #3fa9f5, #2563eb); }
+        .icon-success { background: linear-gradient(135deg, #2bb673, #1f8f58); }
+        .stat-number { font-size: 2rem; line-height: 1; margin: 0; font-weight: 700; color: #1f2a44; }
+        .stat-label { margin: 6px 0 0; color: #64748b; font-weight: 600; }
+        .quick-link {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            min-height: 38px;
+            color: #fff;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .quick-link:hover { color: #fff; opacity: .92; }
+    </style>
+    <script>
+        function completeJob(jobId, option, btn) {
+            const card = btn ? btn.closest('.card-job') : document.querySelector(`[data-job-id='${jobId}']`);
+            const note = card ? (card.querySelector('.completion-note')?.value || '') : '';
+            if (!note.trim()) {
+                alert('Completion note is required.');
+                return;
+            }
+            fetch(`/technician/complete/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ option, completion_note: note })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    if (card) card.remove();
+                } else {
+                    alert(data.error || 'Unable to complete job');
+                }
+            }).catch(() => alert('Unable to complete job'));
+        }
+
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('task-item')) {
+                const card = e.target.closest('.card-job');
+                const jobId = card.getAttribute('data-job-id');
+                const taskKey = e.target.getAttribute('data-task');
+                const done = e.target.checked;
+                fetch(`/technician/update_task/${jobId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ task_key: taskKey, done })
+                });
+
+                const tasks = card.querySelectorAll('.task-item');
+                const doneCount = Array.from(tasks).filter(t => t.checked).length;
+                const total = tasks.length;
+                const pct = total ? Math.round((doneCount / total) * 100) : 0;
+                const bar = card.querySelector('.progress-bar');
+                if (bar) {
+                    bar.style.width = pct + '%';
+                    bar.textContent = pct + '%';
+                }
+                const btn = card.querySelector('.complete-btn');
+                if (btn) {
+                    const noteOk = card.querySelector('.completion-note')?.value.trim().length > 0;
+                    btn.disabled = !(total > 0 && doneCount === total && noteOk);
+                }
+            }
+        });
+
+        document.addEventListener('input', (e) => {
+            if (!e.target.classList.contains('completion-note')) return;
+            const card = e.target.closest('.card-job');
+            const tasks = card.querySelectorAll('.task-item');
+            const doneCount = Array.from(tasks).filter(t => t.checked).length;
+            const total = tasks.length;
+            const btn = card.querySelector('.complete-btn');
+            if (btn) {
+                btn.disabled = !(total > 0 && doneCount === total && e.target.value.trim().length > 0);
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="header">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="fw-bold d-flex align-items-center gap-2">
+                <img src="{{ url_for('static', filename='images/blueprint.jpg') }}" alt="Blueprint Logo"
+                     style="height:28px;width:28px;object-fit:cover;border-radius:6px;"
+                     onerror="this.style.display='none';">
+                Technician Dashboard
+            </div>
+            <div>
+                <span id="liveClock" class="me-3"></span>
+                <span class="text-white me-3"><i class="fas fa-user me-1"></i>{{ current_user.username }}</span>
+                <a class="text-white text-decoration-none me-3" href="{{ url_for('communication.chat') }}"><i class="fas fa-comments me-1"></i>Communication</a>
+                <a class="text-white text-decoration-none me-3" href="/auth/profile"><i class="fas fa-user me-1"></i>Profile</a>
+                <a class="text-white text-decoration-none" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-4">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-primary"><i class="fas fa-layer-group"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                    <p class="stat-label">Technician Queue</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-info"><i class="fas fa-box-open"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|selectattr('technician_work_option','equalto','package')|list|length }}</h3>
+                    <p class="stat-label">Packaging Jobs</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-success"><i class="fas fa-wrench"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|selectattr('technician_work_option','equalto','weld')|list|length }}</h3>
+                    <p class="stat-label">Welding Jobs</p>
+                </div>
+            </div>
+        </div>
+        {% set kpi_title = 'Technician KPI Snapshot' %}
+        {% set kpi_department = 'technician' %}
+        {% include 'components/department_kpis.html' %}
+        <div class="tab-shell">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="quick-link" style="background:linear-gradient(135deg, var(--primary-color), #5a67d8);" onclick="quickOpenTab('#tab-package')"><i class="fas fa-box"></i>Packaging</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #3fa9f5, #2563eb);" onclick="quickOpenTab('#tab-weld')"><i class="fas fa-fire"></i>Welding</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #2bb673, #1f8f58);" onclick="quickOpenTab('#tab-install')"><i class="fas fa-tools"></i>Installation</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #ef476f, #be123c);" onclick="quickOpenTab('#tab-other')"><i class="fas fa-list"></i>Other</button>
+            </div>
+            <ul class="nav nav-tabs" id="techTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-package" type="button" role="tab">
+                        Packaging
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|selectattr('technician_work_option','equalto','package')|list|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-weld" type="button" role="tab">
+                        Welding
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|selectattr('technician_work_option','equalto','weld')|list|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-install" type="button" role="tab">
+                        Installation
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|selectattr('technician_work_option','equalto','install')|list|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-other" type="button" role="tab">
+                        Other
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|selectattr('technician_work_option','equalto','other')|list|length }}</span>
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active" id="tab-package" role="tabpanel">
+                    <p class="text-muted">Packaging and handover preparation tasks.</p>
+                    {% for job in pending_jobs if job.technician_work_option == 'package' %}
+                    {% set meta = job_meta[job.id] %}
+                    <div class="card-job" data-job-id="{{ job.id }}">
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ meta.progress['package'].pct }}%;" aria-valuenow="{{ meta.progress['package'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['package'].pct }}%</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold">{{ job.job_number }}</div>
+                            <span class="pill">{{ job.company_name }}</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Instructions:</span>
+                            <span class="ms-2">{{ job.supervisor_note or job.admin_note or 'Follow standard technician procedures.' }}</span>
+                        </div>
+                        {% if job.technician_work_option == 'weld' %}
+                            <div class="small text-muted mb-2">
+                                <span>Welding Type:</span>
+                                <span class="ms-2">{{ job.technician_welding_type or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Material:</span>
+                                <span class="ms-2">{{ job.technician_welding_material or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Measurements:</span>
+                                <span class="ms-2">{{ job.technician_welding_measurements or 'Not provided' }}</span>
+                            </div>
+                        {% elif job.technician_work_option == 'other' %}
+                            <div class="small text-muted mb-2">
+                                <span>Other Details:</span>
+                                <span class="ms-2">{{ job.technician_other_details or 'Not provided' }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Design Files:</span>
+                            {% if job.client_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                            {% endif %}
+                            {% if job.supervisor_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                            {% endif %}
+                                                        {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                <span class="ms-2">None</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <span>Pixelation:</span>
+                            <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                        </div>
+                        <div class="task-list mb-2">
+                            {% for t in tasks['package'] %}
+                                {% set checked = meta.checklist.get(t.key) %}
+                                <label>
+                                    <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                    {{ t.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control completion-note" placeholder="Completion note (required)">
+                        </div>
+                        <button class="btn btn-action complete-btn" {% if meta.progress['package'].done < meta.progress['package'].total %}disabled{% endif %} onclick="completeJob({{ job.id }}, 'package', this)">Mark Complete</button>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs|selectattr('technician_work_option','equalto','package')|list %}
+                        <div class="text-muted">No jobs in queue yet.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-weld" role="tabpanel">
+                    <p class="text-muted">Welding tasks and metal fabrication support.</p>
+                    {% for job in pending_jobs if job.technician_work_option == 'weld' %}
+                    {% set meta = job_meta[job.id] %}
+                    <div class="card-job" data-job-id="{{ job.id }}">
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ meta.progress['weld'].pct }}%;" aria-valuenow="{{ meta.progress['weld'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['weld'].pct }}%</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold">{{ job.job_number }}</div>
+                            <span class="pill">{{ job.company_name }}</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Instructions:</span>
+                            <span class="ms-2">{{ job.supervisor_note or job.admin_note or 'Follow standard technician procedures.' }}</span>
+                        </div>
+                        {% if job.technician_work_option == 'weld' %}
+                            <div class="small text-muted mb-2">
+                                <span>Welding Type:</span>
+                                <span class="ms-2">{{ job.technician_welding_type or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Material:</span>
+                                <span class="ms-2">{{ job.technician_welding_material or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Measurements:</span>
+                                <span class="ms-2">{{ job.technician_welding_measurements or 'Not provided' }}</span>
+                            </div>
+                        {% elif job.technician_work_option == 'other' %}
+                            <div class="small text-muted mb-2">
+                                <span>Other Details:</span>
+                                <span class="ms-2">{{ job.technician_other_details or 'Not provided' }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Design Files:</span>
+                            {% if job.client_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                            {% endif %}
+                            {% if job.supervisor_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                            {% endif %}
+                                                        {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                <span class="ms-2">None</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <span>Pixelation:</span>
+                            <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                        </div>
+                        <div class="task-list mb-2">
+                            {% for t in tasks['weld'] %}
+                                {% set checked = meta.checklist.get(t.key) %}
+                                <label>
+                                    <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                    {{ t.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control completion-note" placeholder="Completion note (required)">
+                        </div>
+                        <button class="btn btn-action complete-btn" {% if meta.progress['weld'].done < meta.progress['weld'].total %}disabled{% endif %} onclick="completeJob({{ job.id }}, 'weld', this)">Mark Complete</button>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs|selectattr('technician_work_option','equalto','weld')|list %}
+                        <div class="text-muted">No jobs in queue yet.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-install" role="tabpanel">
+                    <p class="text-muted">Installation tasks and on-site setup.</p>
+                    {% for job in pending_jobs if job.technician_work_option == 'install' %}
+                    {% set meta = job_meta[job.id] %}
+                    <div class="card-job" data-job-id="{{ job.id }}">
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ meta.progress['install'].pct }}%;" aria-valuenow="{{ meta.progress['install'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['install'].pct }}%</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold">{{ job.job_number }}</div>
+                            <span class="pill">{{ job.company_name }}</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Instructions:</span>
+                            <span class="ms-2">{{ job.supervisor_note or job.admin_note or 'Follow standard technician procedures.' }}</span>
+                        </div>
+                        {% if job.technician_work_option == 'weld' %}
+                            <div class="small text-muted mb-2">
+                                <span>Welding Type:</span>
+                                <span class="ms-2">{{ job.technician_welding_type or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Material:</span>
+                                <span class="ms-2">{{ job.technician_welding_material or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Measurements:</span>
+                                <span class="ms-2">{{ job.technician_welding_measurements or 'Not provided' }}</span>
+                            </div>
+                        {% elif job.technician_work_option == 'other' %}
+                            <div class="small text-muted mb-2">
+                                <span>Other Details:</span>
+                                <span class="ms-2">{{ job.technician_other_details or 'Not provided' }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Design Files:</span>
+                            {% if job.client_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                            {% endif %}
+                            {% if job.supervisor_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                            {% endif %}
+                                                        {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                <span class="ms-2">None</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <span>Pixelation:</span>
+                            <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                        </div>
+                        <div class="task-list mb-2">
+                            {% for t in tasks['install'] %}
+                                {% set checked = meta.checklist.get(t.key) %}
+                                <label>
+                                    <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                    {{ t.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control completion-note" placeholder="Completion note (required)">
+                        </div>
+                        <button class="btn btn-action complete-btn" {% if meta.progress['install'].done < meta.progress['install'].total %}disabled{% endif %} onclick="completeJob({{ job.id }}, 'install', this)">Mark Complete</button>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs|selectattr('technician_work_option','equalto','install')|list %}
+                        <div class="text-muted">No jobs in queue yet.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-other" role="tabpanel">
+                    <p class="text-muted">Other technician tasks assigned by supervisor.</p>
+                    {% for job in pending_jobs if job.technician_work_option == 'other' %}
+                    {% set meta = job_meta[job.id] %}
+                    <div class="card-job" data-job-id="{{ job.id }}">
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ meta.progress['other'].pct }}%;" aria-valuenow="{{ meta.progress['other'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['other'].pct }}%</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold">{{ job.job_number }}</div>
+                            <span class="pill">{{ job.company_name }}</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Instructions:</span>
+                            <span class="ms-2">{{ job.supervisor_note or job.admin_note or 'Follow standard technician procedures.' }}</span>
+                        </div>
+                        {% if job.technician_work_option == 'weld' %}
+                            <div class="small text-muted mb-2">
+                                <span>Welding Type:</span>
+                                <span class="ms-2">{{ job.technician_welding_type or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Material:</span>
+                                <span class="ms-2">{{ job.technician_welding_material or 'Not provided' }}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Measurements:</span>
+                                <span class="ms-2">{{ job.technician_welding_measurements or 'Not provided' }}</span>
+                            </div>
+                        {% elif job.technician_work_option == 'other' %}
+                            <div class="small text-muted mb-2">
+                                <span>Other Details:</span>
+                                <span class="ms-2">{{ job.technician_other_details or 'Not provided' }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                        <div class="small text-muted mb-2">
+                            <span>Design Files:</span>
+                            {% if job.client_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                            {% endif %}
+                            {% if job.supervisor_design_path %}
+                                <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                            {% endif %}
+                                                        {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                <span class="ms-2">None</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <span>Pixelation:</span>
+                            <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                        </div>
+                        <div class="task-list mb-2">
+                            {% for t in tasks['other'] %}
+                                {% set checked = meta.checklist.get(t.key) %}
+                                <label>
+                                    <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                    {{ t.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control completion-note" placeholder="Completion note (required)">
+                        </div>
+                        <button class="btn btn-action complete-btn" {% if meta.progress['other'].done < meta.progress['other'].total %}disabled{% endif %} onclick="completeJob({{ job.id }}, 'other', this)">Mark Complete</button>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs|selectattr('technician_work_option','equalto','other')|list %}
+                        <div class="text-muted">No jobs in queue yet.</div>
+                    {% endif %}
+                </div>
+                {% if pending_jobs|selectattr('technician_work_option','equalto',None)|list %}
+                    <div class="text-muted mt-3">Some jobs do not have a technician work option yet. Ask the supervisor to set Packaging / Welding / Installation / Other.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% include 'components/update_supervisor_section.html' %}
+    {% include 'components/notification_panel.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function quickOpenTab(tabSelector) {
+            const btn = document.querySelector(`button[data-bs-target="${tabSelector}"]`);
+            if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = new Intl.DateTimeFormat('en-ZA', {
+                timeZone: 'Africa/Johannesburg',
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            }).format(now);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All Jobcards - Digital Job Card System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4db8ff;
+            --secondary-color: #ff6fb1;
+            --success-color: #2bb673;
+            --warning-color: #f6c453;
+            --danger-color: #ef476f;
+            --info-color: #3fa9f5;
+            --dark-color: #1f2a44;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #4db8ff 0%, #ff6fb1 60%, #ffd166 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #4db8ff, #ff6fb1) !important;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand, .nav-link {
+            color: #fff !important;
+            font-weight: 600;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            min-height: calc(100vh - 80px);
+            padding: 30px 20px;
+        }
+
+        .content-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-card {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .filter-chip {
+            border-radius: 999px;
+            font-weight: 600;
+            border-width: 2px;
+        }
+
+        .table thead th {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin.dashboard') }}">
+                <i class="fas fa-clipboard-list me-2"></i>
+                Digital Job Card System
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}"><i class="fas fa-tachometer-alt me-1"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('admin.view_jobs') }}"><i class="fas fa-table me-1"></i>All Jobcards</a>
+                <a class="nav-link" href="/auth/profile"><i class="fas fa-user me-1"></i>Profile</a>
+                <a class="nav-link" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+                <span class="nav-link" id="liveClock" style="pointer-events:none;"></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="content-wrapper">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h1 class="section-title mb-0">
+                    <i class="fas fa-table"></i>
+                    All Jobcards
+                </h1>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i>Back to Dashboard</a>
+            </div>
+
+            <div class="panel-card">
+                <div class="d-flex flex-wrap gap-2 mb-3" id="filter-group">
+                    <button class="btn btn-outline-dark btn-sm filter-chip" data-filter="all">All</button>
+                    <button class="btn btn-outline-primary btn-sm filter-chip" data-filter="pending">Pending</button>
+                    <button class="btn btn-outline-success btn-sm filter-chip" data-filter="completed">Completed</button>
+                    <button class="btn btn-outline-warning btn-sm filter-chip" data-filter="due_today">Due Today</button>
+                    <button class="btn btn-outline-danger btn-sm filter-chip" data-filter="overdue">Overdue</button>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <input id="jobs-search-q" class="form-control" placeholder="Search job number, company, contact or product">
+                    <button id="jobs-search-btn" class="btn btn-primary">Search</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Job #</th>
+                                <th>Company</th>
+                                <th>Contact</th>
+                                <th>Product</th>
+                                <th>Due</th>
+                                <th>Stage</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs-results">
+                            <tr><td colspan="8" class="text-muted">Loading jobs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteJobModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-trash-alt me-2"></i>Delete Jobcard</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">You are deleting: <strong id="delete-job-number"></strong></p>
+                    <div class="alert alert-warning py-2" role="alert">Supervisor confirmation is required.</div>
+                    <div class="mb-3">
+                        <label for="delete-reason" class="form-label">Reason for deletion</label>
+                        <textarea id="delete-reason" class="form-control" rows="3" placeholder="Enter deletion reason"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="delete-supervisor-username" class="form-label">Production Supervisor username</label>
+                        <input id="delete-supervisor-username" type="text" class="form-control" placeholder="Supervisor username">
+                    </div>
+                    <div class="mb-1">
+                        <label for="delete-supervisor-password" class="form-label">Production Supervisor password</label>
+                        <input id="delete-supervisor-password" type="password" class="form-control" placeholder="Supervisor password">
+                    </div>
+                    <div id="delete-job-error" class="text-danger small mt-2"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-job-btn">Confirm Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="adminDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Job Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="adminDetailsContent" class="text-muted">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'components/notification_panel.html' %}
+
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+        <div id="adminToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div id="adminToastBody" class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = new Intl.DateTimeFormat('en-ZA', {
+                timeZone: 'Africa/Johannesburg',
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            }).format(now);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        let currentFilter = '{{ initial_filter }}' || 'all';
+        let pendingDeleteJobId = null;
+
+        const deleteModalElement = document.getElementById('deleteJobModal');
+        const deleteModal = new bootstrap.Modal(deleteModalElement);
+        const adminToastEl = document.getElementById('adminToast');
+        const adminToastBody = document.getElementById('adminToastBody');
+        const adminToast = new bootstrap.Toast(adminToastEl, { delay: 3500 });
+
+        function showToast(message, type = 'success') {
+            adminToastBody.textContent = message;
+            adminToastEl.classList.remove('bg-success', 'bg-danger', 'bg-warning', 'bg-info');
+            const cls = type === 'error' ? 'bg-danger' : (type === 'warning' ? 'bg-warning' : (type === 'info' ? 'bg-info' : 'bg-success'));
+            adminToastEl.classList.add(cls);
+            adminToast.show();
+        }
+
+        function setActiveFilterButton() {
+            document.querySelectorAll('#filter-group [data-filter]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+            });
+        }
+
+        function loadJobs() {
+            const q = (document.getElementById('jobs-search-q').value || '').trim();
+            const params = new URLSearchParams();
+            params.set('filter', currentFilter);
+            if (q) params.set('q', q);
+
+            fetch('/admin/api/all_jobs?' + params.toString())
+                .then(r => r.json())
+                .then(list => {
+                    const container = document.getElementById('jobs-results');
+                    container.innerHTML = '';
+                    if (!list.length) {
+                        container.innerHTML = '<tr><td colspan="8" class="text-muted">No jobs found</td></tr>';
+                        return;
+                    }
+
+                    list.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.job_number || ''}</td>
+                            <td>${item.company_name || ''}</td>
+                            <td>${item.contact_person || ''}</td>
+                            <td>${item.product_name || ''}</td>
+                            <td>${item.due_date || ''}</td>
+                            <td>${(item.current_stage || '').replaceAll('_', ' ')}</td>
+                            <td>${item.status || ''}</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="viewJob(${item.id})">View</button>
+                                    <a class="btn btn-sm btn-outline-primary" href="/admin/edit_job/${item.id}">Edit</a>
+                                    <button class="btn btn-sm btn-outline-danger" onclick='openDeleteModal(${item.id}, ${JSON.stringify(item.job_number || "")})'>Delete</button>
+                                </div>
+                            </td>
+                        `;
+                        container.appendChild(row);
+                    });
+                })
+                .catch(() => showToast('Failed to load jobs', 'error'));
+        }
+
+        function openDeleteModal(jobId, jobNumber) {
+            pendingDeleteJobId = jobId;
+            document.getElementById('delete-job-number').textContent = jobNumber || '';
+            document.getElementById('delete-reason').value = '';
+            document.getElementById('delete-supervisor-username').value = '';
+            document.getElementById('delete-supervisor-password').value = '';
+            document.getElementById('delete-job-error').textContent = '';
+            deleteModal.show();
+        }
+
+        async function confirmDeleteJob() {
+            const reason = (document.getElementById('delete-reason').value || '').trim();
+            const supervisorUsername = (document.getElementById('delete-supervisor-username').value || '').trim();
+            const supervisorPassword = document.getElementById('delete-supervisor-password').value || '';
+            const errorEl = document.getElementById('delete-job-error');
+
+            if (!pendingDeleteJobId) {
+                errorEl.textContent = 'No job selected.';
+                return;
+            }
+            if (!reason) {
+                errorEl.textContent = 'Deletion reason is required.';
+                return;
+            }
+            if (!supervisorUsername || !supervisorPassword) {
+                errorEl.textContent = 'Production supervisor confirmation is required.';
+                return;
+            }
+
+            const confirmBtn = document.getElementById('confirm-delete-job-btn');
+            confirmBtn.disabled = true;
+            errorEl.textContent = '';
+
+            try {
+                const res = await fetch(`/admin/delete_job/${pendingDeleteJobId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        reason,
+                        supervisor_username: supervisorUsername,
+                        supervisor_password: supervisorPassword
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    errorEl.textContent = data.error || 'Delete failed';
+                    return;
+                }
+
+                deleteModal.hide();
+                showToast('Job deleted successfully.', 'success');
+                loadJobs();
+            } catch (err) {
+                errorEl.textContent = 'Delete failed';
+            } finally {
+                confirmBtn.disabled = false;
+            }
+        }
+
+        function viewJob(jobId) {
+            fetch(`/admin/job_details/${jobId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showToast(data.error, 'error');
+                        return;
+                    }
+                    const rows = [
+                        ['Job Number', data.job_number],
+                        ['Company', data.company_name],
+                        ['Contact', data.contact_person],
+                        ['Telephone', data.telephone],
+                        ['Email', data.email],
+                        ['Order Date', data.order_date],
+                        ['Due Date', data.due_date],
+                        ['PO Number', data.po_number],
+                        ['Product', data.product_name],
+                        ['Product Code', data.product_code],
+                        ['Material', data.product_material],
+                        ['Dimensions', data.product_dimensions],
+                        ['Quantity', data.product_quantity],
+                        ['Payment Status', data.payment_status],
+                        ['Process Type', data.process_type],
+                        ['Status', data.status],
+                        ['Current Stage', (data.current_stage || '').replaceAll('_', ' ')],
+                        ['Admin Note', data.admin_note || ''],
+                        ['Supervisor Note', data.supervisor_note || ''],
+                        ['Required Materials', data.required_materials || ''],
+                        ['Return Reason', data.return_reason || '']
+                    ];
+
+                    let html = '<div class="table-responsive"><table class="table table-sm">';
+                    rows.forEach(([k, v]) => {
+                        html += `<tr><th style="width:180px;">${k}</th><td>${v || ''}</td></tr>`;
+                    });
+                    if (data.client_design_url) html += `<tr><th>Client Design</th><td><a href="${data.client_design_url}" target="_blank">View File</a></td></tr>`;
+                    if (data.supervisor_design_url) html += `<tr><th>Supervisor Design</th><td><a href="${data.supervisor_design_url}" target="_blank">View File</a></td></tr>`;
+                    html += '</table></div>';
+
+                    document.getElementById('adminDetailsContent').innerHTML = html;
+                    const modal = new bootstrap.Modal(document.getElementById('adminDetailsModal'));
+                    modal.show();
+                })
+                .catch(() => showToast('Failed to load job details', 'error'));
+        }
+
+        document.getElementById('jobs-search-btn').addEventListener('click', loadJobs);
+        document.getElementById('jobs-search-q').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadJobs();
+        });
+        document.getElementById('confirm-delete-job-btn').addEventListener('click', confirmDeleteJob);
+
+        document.querySelectorAll('#filter-group [data-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.dataset.filter;
+                setActiveFilterButton();
+                loadJobs();
+            });
+        });
+
+        deleteModalElement.addEventListener('hidden.bs.modal', () => {
+            pendingDeleteJobId = null;
+            document.getElementById('delete-job-error').textContent = '';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setActiveFilterButton();
+            loadJobs();
+        });
+    </script>
+</body>
+</html>

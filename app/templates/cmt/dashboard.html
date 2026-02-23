@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CMT - Digital Job Card System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color:#4db8ff;
+            --secondary-color:#ff6fb1;
+            --accent-color:#ffd166;
+            --dark:#1f2a44;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, rgba(77,184,255,0.20), transparent 50%),
+                        radial-gradient(circle at bottom right, rgba(255,111,177,0.20), transparent 50%),
+                        #f7fbff;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color:#fff;
+            padding:16px 0;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        .tab-shell {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+        .nav-tabs .nav-link {
+            font-weight: 700;
+            color: var(--dark);
+            border-radius: 10px;
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+        }
+        .card-job {
+            border: 1px solid #e7effa;
+            border-radius: 16px;
+            padding: 18px;
+            background: linear-gradient(135deg, rgba(77,184,255,0.10), rgba(255,111,177,0.08), rgba(255,209,102,0.12));
+            margin-bottom: 14px;
+        }
+        .btn-action {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            border: none;
+            color: #1f2a44;
+            font-weight: 700;
+            border-radius: 10px;
+            min-height: 38px;
+        }
+        .pill {
+            background: rgba(255, 209, 102, 0.3);
+            color: #8a6d1d;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .task-list label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(77,184,255,0.12);
+            color: var(--dark);
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin: 4px 6px 4px 0;
+        }
+        .task-list input {
+            accent-color: var(--secondary-color);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+            border-radius: 15px;
+            padding: 18px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+            min-height: 160px;
+        }
+        .stat-card::before {
+            content:'';
+            position:absolute;
+            left:0; right:0; top:0;
+            height:4px;
+            border-radius: 15px 15px 0 0;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .icon-primary { background: linear-gradient(135deg, var(--primary-color), #5a67d8); }
+        .icon-info { background: linear-gradient(135deg, #3fa9f5, #2563eb); }
+        .icon-success { background: linear-gradient(135deg, #2bb673, #1f8f58); }
+        .stat-number { font-size: 2rem; line-height: 1; margin: 0; font-weight: 700; color: #1f2a44; }
+        .stat-label { margin: 6px 0 0; color: #64748b; font-weight: 600; }
+        .quick-link {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            min-height: 38px;
+            color: #fff;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .quick-link:hover { color: #fff; opacity: .92; }
+    </style>
+    <script>
+        function completeJob(jobId, btn) {
+            const card = btn ? btn.closest('.card-job') : document.querySelector(`[data-job-id='${jobId}']`);
+            const note = card ? (card.querySelector('.completion-note')?.value || '') : '';
+            if (!note.trim()) {
+                alert('Completion note is required.');
+                return;
+            }
+            fetch(`/cmt/complete/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ completion_note: note })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    if (card) card.remove();
+                } else {
+                    alert(data.error || 'Unable to complete job');
+                }
+            }).catch(() => alert('Unable to complete job'));
+        }
+
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('task-item')) {
+                const card = e.target.closest('.card-job');
+                const jobId = card.getAttribute('data-job-id');
+                const taskKey = e.target.getAttribute('data-task');
+                const done = e.target.checked;
+                fetch(`/cmt/update_task/${jobId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ task_key: taskKey, done })
+                });
+
+                const stageBar = card.querySelector('.progress-bar.stage');
+                if (stageBar) {
+                    const stageTotal = parseInt(stageBar.getAttribute('data-stage-total') || '0', 10);
+                    let stageDone = parseInt(stageBar.getAttribute('data-stage-done') || '0', 10);
+                    stageDone += done ? 1 : -1;
+                    if (stageDone < 0) stageDone = 0;
+                    stageBar.setAttribute('data-stage-done', String(stageDone));
+                    if (stageTotal) {
+                        const pct = Math.round((stageDone / stageTotal) * 100);
+                        stageBar.style.width = pct + '%';
+                        stageBar.textContent = pct + '%';
+                    }
+                }
+
+                recalcJob(jobId);
+            }
+
+            if (e.target.classList.contains('task-file')) {
+                return;
+            }
+        });
+
+        document.addEventListener('input', (e) => {
+            if (!e.target.classList.contains('completion-note')) return;
+            const card = e.target.closest('.card-job');
+            const jobId = card.getAttribute('data-job-id');
+            recalcJob(jobId);
+        });
+
+        function recalcJob(jobId) {
+            const cards = document.querySelectorAll(`.card-job[data-job-id='${jobId}']`);
+            if (!cards.length) return;
+            const total = parseInt(cards[0].getAttribute('data-total') || '0', 10);
+            const allTasks = document.querySelectorAll(`.card-job[data-job-id='${jobId}'] .task-item`);
+            const doneCount = Array.from(allTasks).filter(t => t.checked).length;
+            cards.forEach(c => {
+                c.setAttribute('data-done', String(doneCount));
+                const overallBar = c.querySelector('.progress-bar.overall');
+                if (overallBar && total) {
+                    const pct = Math.round((doneCount / total) * 100);
+                    overallBar.style.width = pct + '%';
+                    overallBar.textContent = pct + '%';
+                }
+            });
+            const qcCard = document.querySelector(`#tab-qc .card-job[data-job-id='${jobId}']`);
+            if (qcCard) {
+                const btn = qcCard.querySelector('.complete-btn');
+                const noteOk = qcCard.querySelector('.completion-note')?.value.trim().length > 0;
+                if (btn) {
+                    btn.disabled = !(total > 0 && doneCount === total && noteOk);
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="header">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="fw-bold d-flex align-items-center gap-2">
+                <img src="{{ url_for('static', filename='images/blueprint.jpg') }}" alt="Blueprint Logo"
+                     style="height:28px;width:28px;object-fit:cover;border-radius:6px;"
+                     onerror="this.style.display='none';">
+                CMT Dashboard
+            </div>
+            <div>
+                <span id="liveClock" class="me-3"></span>
+                <span class="text-white me-3"><i class="fas fa-user me-1"></i>{{ current_user.username }}</span>
+                <a class="text-white text-decoration-none me-3" href="{{ url_for('communication.chat') }}"><i class="fas fa-comments me-1"></i>Communication</a>
+                <a class="text-white text-decoration-none me-3" href="/auth/profile"><i class="fas fa-user me-1"></i>Profile</a>
+                <a class="text-white text-decoration-none" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-4">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-primary"><i class="fas fa-layer-group"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                    <p class="stat-label">CMT Queue</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-info"><i class="fas fa-clock"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|selectattr('cmt_checklist')|list|length }}</h3>
+                    <p class="stat-label">Jobs In Progress</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon icon-success"><i class="fas fa-list-check"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                    <p class="stat-label">Active Worksets</p>
+                </div>
+            </div>
+        </div>
+
+        {% set kpi_title = 'CMT KPI Snapshot' %}
+        {% set kpi_department = 'cmt' %}
+        {% include 'components/department_kpis.html' %}
+        {% set stage_counts = namespace(cutting=0, sewing=0, trim=0, qc=0) %}
+        {% for job in pending_jobs %}
+            {% set meta = job_meta[job.id] %}
+            {% if meta.progress['cutting'].done < meta.progress['cutting'].total %}{% set stage_counts.cutting = stage_counts.cutting + 1 %}{% endif %}
+            {% if meta.progress['sewing'].done < meta.progress['sewing'].total %}{% set stage_counts.sewing = stage_counts.sewing + 1 %}{% endif %}
+            {% if meta.progress['trim'].done < meta.progress['trim'].total %}{% set stage_counts.trim = stage_counts.trim + 1 %}{% endif %}
+            {% if meta.progress['qc'].done < meta.progress['qc'].total %}{% set stage_counts.qc = stage_counts.qc + 1 %}{% endif %}
+        {% endfor %}
+        <div class="tab-shell">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="quick-link" style="background:linear-gradient(135deg, var(--primary-color), #5a67d8);" onclick="quickOpenTab('#tab-cutting')"><i class="fas fa-scissors"></i>Cutting</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #3fa9f5, #2563eb);" onclick="quickOpenTab('#tab-sewing')"><i class="fas fa-shirt"></i>Make & Sew</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #2bb673, #1f8f58);" onclick="quickOpenTab('#tab-trim')"><i class="fas fa-ruler-combined"></i>Trim</button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #ef476f, #be123c);" onclick="quickOpenTab('#tab-qc')"><i class="fas fa-clipboard-check"></i>Final QC</button>
+            </div>
+            <ul class="nav nav-tabs" id="cmtTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-cutting" type="button" role="tab">
+                        <i class="fas fa-scissors me-1"></i>Cutting
+                        <span class="badge bg-warning text-dark ms-1">{{ stage_counts.cutting }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sewing" type="button" role="tab">
+                        <i class="fas fa-shirt me-1"></i>Make & Sew
+                        <span class="badge bg-warning text-dark ms-1">{{ stage_counts.sewing }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-trim" type="button" role="tab">
+                        <i class="fas fa-ruler-combined me-1"></i>Trim
+                        <span class="badge bg-warning text-dark ms-1">{{ stage_counts.trim }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-qc" type="button" role="tab">
+                        <i class="fas fa-clipboard-check me-1"></i>Final QC
+                        <span class="badge bg-warning text-dark ms-1">{{ stage_counts.qc }}</span>
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active" id="tab-cutting" role="tabpanel">
+                    <p class="text-muted">Cutting tasks for fabric preparation and bundling.</p>
+                    {% if pending_jobs %}
+                        {% for job in pending_jobs %}
+                        {% set meta = job_meta[job.id] %}
+                        <div class="card-job" data-job-id="{{ job.id }}" data-total="{{ meta.overall_total }}" data-done="{{ meta.overall_done }}">
+                            <div class="progress mb-2" style="height: 12px;">
+                                <div class="progress-bar bg-success overall" role="progressbar" style="width: {{ meta.overall_pct }}%;" aria-valuenow="{{ meta.overall_pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.overall_pct }}%</div>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-info stage" data-stage-total="{{ meta.progress['cutting'].total }}" data-stage-done="{{ meta.progress['cutting'].done }}" role="progressbar" style="width: {{ meta.progress['cutting'].pct }}%;" aria-valuenow="{{ meta.progress['cutting'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['cutting'].pct }}%</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-bold">{{ job.job_number }}</div>
+                                <span class="pill">{{ job.company_name }}</span>
+                            </div>
+                            <div class="text-muted mb-2">{{ job.product_name }}</div>
+                            <div class="small text-muted mb-2">
+                                <span>Design Files:</span>
+                                {% if job.client_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                                {% endif %}
+                                {% if job.supervisor_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                                {% endif %}
+                                                                {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                    <span class="ms-2">None</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Pixelation:</span>
+                                <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                            </div>
+                            <div class="text-muted mb-2"><strong>Routing Note:</strong> {{ job.supervisor_note or 'Not provided' }}</div>
+                            <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                            <div class="task-list mb-2">
+                                {% for t in tasks['cutting'] %}
+                                    {% set checked = meta.checklist.get(t.key) %}
+                                    <label>
+                                        <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                        {{ t.label }}
+                                    </label>
+                                    {% if t.upload %}
+                                        <input type="file" class="form-control form-control-sm task-file mt-1 mb-2" data-task="{{ t.key }}" accept=".jpg,.jpeg,.png,.gif,.pdf">
+                                        {% if meta.files.get(t.key) %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="{{ url_for('static', filename='uploads/' + meta.files.get(t.key)) }}" target="_blank">View file</a>
+                                        {% else %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="#" target="_blank">Upload optional</a>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">No CMT jobs at the moment.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-sewing" role="tabpanel">
+                    <p class="text-muted">Make & sew tasks for assembly and fit checks.</p>
+                    {% if pending_jobs %}
+                        {% for job in pending_jobs %}
+                        {% set meta = job_meta[job.id] %}
+                        <div class="card-job" data-job-id="{{ job.id }}" data-total="{{ meta.overall_total }}" data-done="{{ meta.overall_done }}">
+                            <div class="progress mb-2" style="height: 12px;">
+                                <div class="progress-bar bg-success overall" role="progressbar" style="width: {{ meta.overall_pct }}%;" aria-valuenow="{{ meta.overall_pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.overall_pct }}%</div>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-info stage" data-stage-total="{{ meta.progress['sewing'].total }}" data-stage-done="{{ meta.progress['sewing'].done }}" role="progressbar" style="width: {{ meta.progress['sewing'].pct }}%;" aria-valuenow="{{ meta.progress['sewing'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['sewing'].pct }}%</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-bold">{{ job.job_number }}</div>
+                                <span class="pill">{{ job.company_name }}</span>
+                            </div>
+                            <div class="text-muted mb-2">{{ job.product_name }}</div>
+                            <div class="small text-muted mb-2">
+                                <span>Design Files:</span>
+                                {% if job.client_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                                {% endif %}
+                                {% if job.supervisor_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                                {% endif %}
+                                                                {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                    <span class="ms-2">None</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Pixelation:</span>
+                                <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                            </div>
+                            <div class="text-muted mb-2"><strong>Routing Note:</strong> {{ job.supervisor_note or 'Not provided' }}</div>
+                            <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                            <div class="task-list mb-2">
+                                {% for t in tasks['sewing'] %}
+                                    {% set checked = meta.checklist.get(t.key) %}
+                                    <label>
+                                        <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                        {{ t.label }}
+                                    </label>
+                                    {% if t.upload %}
+                                        <input type="file" class="form-control form-control-sm task-file mt-1 mb-2" data-task="{{ t.key }}" accept=".jpg,.jpeg,.png,.gif,.pdf">
+                                        {% if meta.files.get(t.key) %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="{{ url_for('static', filename='uploads/' + meta.files.get(t.key)) }}" target="_blank">View file</a>
+                                        {% else %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="#" target="_blank">Upload optional</a>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">No CMT jobs at the moment.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-trim" role="tabpanel">
+                    <p class="text-muted">Trim tasks for clean finishes and pressing.</p>
+                    {% if pending_jobs %}
+                        {% for job in pending_jobs %}
+                        {% set meta = job_meta[job.id] %}
+                        <div class="card-job" data-job-id="{{ job.id }}" data-total="{{ meta.overall_total }}" data-done="{{ meta.overall_done }}">
+                            <div class="progress mb-2" style="height: 12px;">
+                                <div class="progress-bar bg-success overall" role="progressbar" style="width: {{ meta.overall_pct }}%;" aria-valuenow="{{ meta.overall_pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.overall_pct }}%</div>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-info stage" data-stage-total="{{ meta.progress['trim'].total }}" data-stage-done="{{ meta.progress['trim'].done }}" role="progressbar" style="width: {{ meta.progress['trim'].pct }}%;" aria-valuenow="{{ meta.progress['trim'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['trim'].pct }}%</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-bold">{{ job.job_number }}</div>
+                                <span class="pill">{{ job.company_name }}</span>
+                            </div>
+                            <div class="text-muted mb-2">{{ job.product_name }}</div>
+                            <div class="small text-muted mb-2">
+                                <span>Design Files:</span>
+                                {% if job.client_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                                {% endif %}
+                                {% if job.supervisor_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                                {% endif %}
+                                                                {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                    <span class="ms-2">None</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Pixelation:</span>
+                                <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                            </div>
+                            <div class="text-muted mb-2"><strong>Routing Note:</strong> {{ job.supervisor_note or 'Not provided' }}</div>
+                            <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                            <div class="task-list mb-2">
+                                {% for t in tasks['trim'] %}
+                                    {% set checked = meta.checklist.get(t.key) %}
+                                    <label>
+                                        <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                        {{ t.label }}
+                                    </label>
+                                    {% if t.upload %}
+                                        <input type="file" class="form-control form-control-sm task-file mt-1 mb-2" data-task="{{ t.key }}" accept=".jpg,.jpeg,.png,.gif,.pdf">
+                                        {% if meta.files.get(t.key) %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="{{ url_for('static', filename='uploads/' + meta.files.get(t.key)) }}" target="_blank">View file</a>
+                                        {% else %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="#" target="_blank">Upload optional</a>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">No CMT jobs at the moment.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-qc" role="tabpanel">
+                    <p class="text-muted">Final QC and packaging before completion.</p>
+                    {% if pending_jobs %}
+                        {% for job in pending_jobs %}
+                        {% set meta = job_meta[job.id] %}
+                        <div class="card-job" data-job-id="{{ job.id }}" data-total="{{ meta.overall_total }}" data-done="{{ meta.overall_done }}">
+                            <div class="progress mb-2" style="height: 12px;">
+                                <div class="progress-bar bg-success overall" role="progressbar" style="width: {{ meta.overall_pct }}%;" aria-valuenow="{{ meta.overall_pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.overall_pct }}%</div>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-info stage" data-stage-total="{{ meta.progress['qc'].total }}" data-stage-done="{{ meta.progress['qc'].done }}" role="progressbar" style="width: {{ meta.progress['qc'].pct }}%;" aria-valuenow="{{ meta.progress['qc'].pct }}" aria-valuemin="0" aria-valuemax="100">{{ meta.progress['qc'].pct }}%</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-bold">{{ job.job_number }}</div>
+                                <span class="pill">{{ job.company_name }}</span>
+                            </div>
+                            <div class="text-muted mb-2">{{ job.product_name }}</div>
+                            <div class="small text-muted mb-2">
+                                <span>Design Files:</span>
+                                {% if job.client_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.client_design_path) }}" target="_blank">Client Design</a>
+                                {% endif %}
+                                {% if job.supervisor_design_path %}
+                                    <a class="ms-2" href="{{ url_for('static', filename='uploads/' + job.supervisor_design_path) }}" target="_blank">Supervisor Design</a>
+                                {% endif %}
+                                                                {% if not job.client_design_path and not job.supervisor_design_path  %}
+                                    <span class="ms-2">None</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span>Pixelation:</span>
+                                <span class="ms-2">{{ job.pixelation_issues or 'No issues noted' }}</span>
+                            </div>
+                            <div class="text-muted mb-2"><strong>Routing Note:</strong> {{ job.supervisor_note or 'Not provided' }}</div>
+                            <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                            <div class="task-list mb-2">
+                                {% for t in tasks['qc'] %}
+                                    {% set checked = meta.checklist.get(t.key) %}
+                                    <label>
+                                        <input type="checkbox" class="task-item" data-task="{{ t.key }}" {% if checked %}checked{% endif %}>
+                                        {{ t.label }}
+                                    </label>
+                                    {% if t.upload %}
+                                        <input type="file" class="form-control form-control-sm task-file mt-1 mb-2" data-task="{{ t.key }}" accept=".jpg,.jpeg,.png,.gif,.pdf">
+                                        {% if meta.files.get(t.key) %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="{{ url_for('static', filename='uploads/' + meta.files.get(t.key)) }}" target="_blank">View file</a>
+                                        {% else %}
+                                            <a class="small" data-task-link="{{ t.key }}" href="#" target="_blank">Upload optional</a>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" class="form-control completion-note" placeholder="Completion note (required)">
+                            </div>
+                            <button class="btn btn-action complete-btn" {% if meta.overall_done < meta.overall_total %}disabled{% endif %} onclick="completeJob({{ job.id }}, this)">Mark Complete</button>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">No CMT jobs at the moment.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'components/update_supervisor_section.html' %}
+    {% include 'components/notification_panel.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function quickOpenTab(tabSelector) {
+            const btn = document.querySelector(`button[data-bs-target="${tabSelector}"]`);
+            if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = new Intl.DateTimeFormat('en-ZA', {
+                timeZone: 'Africa/Johannesburg',
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            }).format(now);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Production Supervisor - Digital Job Card System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4db8ff;
+            --secondary-color: #ff6fb1;
+            --success-color: #2bb673;
+            --warning-color: #f6c453;
+            --danger-color: #ef476f;
+            --info-color: #3fa9f5;
+            --dark-color: #1f2a44;
+            --light-color: #f7fafc;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 60%, #ffd166 100%);
+            min-height: 100vh;
+        }
+        .shell {
+            margin: 20px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.10);
+        }
+        .panel-card {
+            border-radius: 14px;
+            border: 1px solid #e8eef7;
+            background: #fff;
+            box-shadow: 0 8px 20px rgba(31, 42, 68, 0.06);
+        }
+        .job-card {
+            border: 1px solid #e8eef7;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: linear-gradient(135deg, rgba(77,184,255,0.12), rgba(255,111,177,0.10), rgba(255,209,102,0.12));
+            box-shadow: 0 10px 30px rgba(31,42,68,0.08);
+        }
+        .job-card .text-muted {
+            color: #334155 !important;
+        }
+        .job-card .badge-soft {
+            background: rgba(255,209,102,0.35);
+            color: #1f2a44;
+        }
+        .job-card .form-control,
+        .job-card .form-select {
+            background: rgba(255,255,255,0.85);
+            border-color: rgba(31,42,68,0.15);
+        }
+        .job-card .btn-route {
+            box-shadow: 0 6px 16px rgba(77,184,255,0.35);
+        }
+        .job-card .btn-outline-secondary,
+        .job-card .btn-outline-primary,
+        .job-card .btn-outline-danger,
+        .job-card .btn-outline-success {
+            border-color: rgba(31,42,68,0.2);
+        }
+        .btn-route {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-weight: 600;
+        }
+        .btn-uniform {
+            min-height: 38px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .job-card .btn,
+        .panel-card .btn {
+            min-height: 38px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .badge-soft {
+            background: rgba(255, 209, 102, 0.3);
+            color: #8a6d1d;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .meta-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 4px;
+        }
+        .meta-text {
+            color: #64748b;
+            margin-bottom: 0;
+        }
+        .report-card {
+            border: 1px solid rgba(31,42,68,0.14);
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(77,184,255,0.14), rgba(255,111,177,0.10), rgba(255,209,102,0.12));
+            box-shadow: 0 10px 24px rgba(31,42,68,0.10);
+        }
+        .report-card .form-control {
+            border-radius: 12px;
+            border-color: rgba(31,42,68,0.16);
+            background: rgba(255,255,255,0.94);
+        }
+        .report-card .btn {
+            border-radius: 12px;
+            font-weight: 700;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+            border-radius: 15px;
+            padding: 18px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            min-height: 160px;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-bottom: 10px;
+        }
+        .icon-primary { background: linear-gradient(135deg, var(--primary-color), #5a67d8); }
+        .icon-warning { background: linear-gradient(135deg, #f6c453, #dd6b20); }
+        .icon-danger { background: linear-gradient(135deg, #ef476f, #e53e3e); }
+        .icon-info { background: linear-gradient(135deg, #3fa9f5, #3182ce); }
+        .stat-number {
+            font-size: 2rem;
+            line-height: 1;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin: 0;
+        }
+        .stat-label {
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 6px;
+            margin-bottom: 0;
+        }
+        .quick-link {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: white;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .quick-link:hover { color: white; opacity: 0.92; }
+        .menu-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .menu-btn {
+            border: 1px solid #d8e4f6;
+            background: #fff;
+            color: var(--dark-color);
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .menu-btn.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border-color: transparent;
+        }
+        #supervisorTabs .nav-link {
+            color: #334155;
+            font-weight: 600;
+            border-radius: 10px;
+            margin-right: 6px;
+        }
+        #supervisorTabs .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border-color: transparent;
+        }
+        .simple-disclosure {
+            border: 1px solid #dbe7f6;
+            border-radius: 12px;
+            background: #fff;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+        .simple-disclosure summary {
+            cursor: pointer;
+            list-style: none;
+            font-weight: 700;
+            color: #1f2a44;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .simple-disclosure summary::-webkit-details-marker {
+            display: none;
+        }
+        .route-header {
+            background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(31,42,68,0.12);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg" style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); box-shadow: 0 4px 20px rgba(0,0,0,0.12);">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="#" style="display:flex;align-items:center;gap:10px;">
+                <img src="{{ url_for('static', filename='images/blueprint.jpg') }}" alt="Blueprint Logo"
+                     style="height:32px;width:32px;object-fit:cover;border-radius:6px;"
+                     onerror="this.style.display='none';">
+                Production Supervisor
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link text-white" id="liveClock" style="pointer-events: none;"></span>
+                <span class="nav-link text-white" style="pointer-events:none;"><i class="fas fa-user me-1"></i>{{ current_user.username }}</span>
+                <a class="nav-link text-white" href="{{ url_for('communication.chat') }}"><i class="fas fa-comments me-1"></i>Communication</a>
+                <a class="nav-link text-white" href="/auth/profile"><i class="fas fa-user me-1"></i>Profile</a>
+                <a class="nav-link text-white" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="shell">
+        <h2 class="section-title"><i class="fas fa-tachometer-alt"></i>Supervisor Workboard</h2>
+        <p class="text-muted">Simple flow: 1) choose a job, 2) set notes/materials, 3) send to the right department.</p>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon icon-primary"><i class="fas fa-route"></i></div>
+                    <h3 class="stat-number">{{ pending_jobs|length }}</h3>
+                    <p class="stat-label">Routing Queue</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon icon-warning"><i class="fas fa-clock"></i></div>
+                    <h3 class="stat-number">{{ due_today }}</h3>
+                    <p class="stat-label">Due Today</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon icon-danger"><i class="fas fa-triangle-exclamation"></i></div>
+                    <h3 class="stat-number">{{ overdue }}</h3>
+                    <p class="stat-label">Overdue</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon icon-info"><i class="fas fa-rotate-left"></i></div>
+                    <h3 class="stat-number">{{ returned_jobs|length }}</h3>
+                    <p class="stat-label">Returned Jobs</p>
+                </div>
+            </div>
+        </div>
+        <div class="panel-card p-3 mb-4">
+            <div class="fw-bold mb-2"><i class="fas fa-bolt me-2"></i>Quick Actions</div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="quick-link" style="background:linear-gradient(135deg, var(--primary-color), #5a67d8);" onclick="quickOpenTab('tab-specs', 'operations')">
+                    <i class="fas fa-list-check"></i> Check Job Info
+                </button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #2bb673, #1f8f58);" onclick="quickOpenTab('tab-priority', 'operations')">
+                    <i class="fas fa-ranking-star"></i> Set Priority
+                </button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #3fa9f5, #2563eb);" onclick="quickOpenTab('tab-coord', 'operations')">
+                    <i class="fas fa-people-arrows"></i> Send Notes
+                </button>
+                <button class="quick-link" style="background:linear-gradient(135deg, #ef476f, #be123c);" onclick="quickOpenTab('tab-dispatch-review', 'monitoring')">
+                    <i class="fas fa-truck-fast"></i> Dispatch Review
+                </button>
+            </div>
+        </div>
+
+        <details class="simple-disclosure">
+            <summary><i class="fas fa-chart-line"></i>Optional: performance view and full search</summary>
+            <div class="pt-3">
+                {% set kpi_title = 'Supervisor KPI Snapshot' %}
+                {% set kpi_department = 'production_supervisor' %}
+                {% include 'components/department_kpis.html' %}
+
+                <div class="kpi-shell">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold" style="color:#1f2a44;"><i class="fas fa-building me-2"></i>Department Completions (Live)</div>
+                        <div class="small text-muted" id="dept-kpi-updated">Live</div>
+                    </div>
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="kpi-label">Printing</div><div class="kpi-value" id="dept-kpi-printing">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">CMT</div><div class="kpi-value" id="dept-kpi-cmt">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Technician</div><div class="kpi-value" id="dept-kpi-technician">0</div></div>
+                    </div>
+                    <div class="kpi-meta" id="dept-kpi-cycle"></div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card p-3" style="border-radius:14px;border:1px solid #e8eef7;">
+                            <div class="fw-bold mb-1"><i class="fas fa-clipboard-check me-2"></i>Check job details</div>
+                            <div class="text-muted">Confirm files, notes, and materials before routing.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3" style="border-radius:14px;border:1px solid #e8eef7;">
+                            <div class="fw-bold mb-1"><i class="fas fa-calendar-check me-2"></i>Manage due dates</div>
+                            <div class="text-muted">Update dates only when needed and log the reason.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3" style="border-radius:14px;border:1px solid #e8eef7;">
+                            <div class="fw-bold mb-1"><i class="fas fa-triangle-exclamation me-2"></i>Escalate blockers</div>
+                            <div class="text-muted">Use reports/messages when something blocks production.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card p-3 mb-2">
+                    <div class="fw-bold mb-2"><i class="fas fa-magnifying-glass me-2"></i>All Jobcards Search</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-9">
+                            <input id="supervisor-search-q-quick" class="form-control" placeholder="Search by job number, company, or contact person">
+                        </div>
+                        <div class="col-md-3">
+                            <button id="supervisor-search-btn-quick" class="btn btn-outline-primary w-100">Search</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Job #</th>
+                                    <th>Company</th>
+                                    <th>Contact</th>
+                                    <th>Product</th>
+                                    <th>Stage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supervisor-search-results-quick">
+                                <tr><td colspan="5" class="text-muted">Click Search to load all jobs or enter a filter.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <div class="panel-card p-3 mb-4">
+            <div class="fw-bold mb-2"><i class="fas fa-list-check me-2"></i>Action Center</div>
+            <div class="menu-bar">
+                <button class="menu-btn active" data-menu="operations" onclick="setMenuGroup('operations')"><i class="fas fa-gears me-1"></i>Main Work</button>
+                <button class="menu-btn" data-menu="monitoring" onclick="setMenuGroup('monitoring')"><i class="fas fa-chart-line me-1"></i>Follow Up</button>
+                <button class="menu-btn" data-menu="reporting" onclick="setMenuGroup('reporting')"><i class="fas fa-file-signature me-1"></i>Reports</button>
+            </div>
+            <ul class="nav nav-tabs" id="supervisorTabs" role="tablist">
+                <li class="nav-item" role="presentation" data-group="operations">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-specs" type="button" role="tab">
+                        <i class="fas fa-check-double me-1"></i> Check Job Info
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="operations">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-priority" type="button" role="tab">
+                        <i class="fas fa-ranking-star me-1"></i> Set Priority
+                        <span class="badge bg-info text-dark ms-1" id="badge-priority">{{ priority_set_count }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="operations">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-coord" type="button" role="tab">
+                        <i class="fas fa-people-arrows-left-right me-1"></i> Send Notes
+                        <span class="badge bg-primary ms-1" id="badge-coord">{{ pending_jobs|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="operations">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tech-assign" type="button" role="tab">
+                        <i class="fas fa-screwdriver-wrench me-1"></i> Assign Technician
+                        <span class="badge bg-warning text-dark ms-1">{{ pending_jobs|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="monitoring">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dispatch-review" type="button" role="tab">
+                        <i class="fas fa-truck-fast me-1"></i> Dispatch Review
+                        <span class="badge bg-warning text-dark ms-1" id="badge-dispatch-review">{{ dispatch_review_jobs|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="monitoring">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-returns" type="button" role="tab">
+                        <i class="fas fa-rotate-left me-1"></i> Returned Jobs
+                        <span class="badge bg-danger ms-1" id="badge-returns">{{ returned_jobs|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="reporting">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-blockers" type="button" role="tab">
+                        <i class="fas fa-file-lines me-1"></i> Admin Reports
+                        <span class="badge bg-warning text-dark ms-1" id="badge-blockers">{{ blocker_count }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" data-group="monitoring">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-all-jobs" type="button" role="tab">
+                        <i class="fas fa-table me-1"></i> All Jobcards
+                        <span class="badge bg-info text-dark ms-1">{{ pending_jobs|length }}</span>
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active" id="tab-specs" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Pending</div>
+                                <div class="fw-bold fs-4">{{ pending_jobs|length }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Specs Checked</div>
+                                <div class="fw-bold fs-4">{{ specs_checked_count }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Materials Confirmed</div>
+                                <div class="fw-bold fs-4">{{ materials_confirmed_count }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in pending_jobs %}
+                    <div class="job-card mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                            <span class="badge-soft">{{ 'Checked' if job.specs_checked else 'Pending' }}</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input pixelated-flag" type="checkbox" id="pixelate{{ job.id }}" {% if job.pixelation_issues %}checked{% endif %}>
+                                    <label class="form-check-label" for="pixelate{{ job.id }}">Design pixelates</label>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <input type="text" class="form-control pixelation-note" placeholder="Pixelation notes (optional)" value="{{ job.pixelation_issues or '' }}">
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-outline-primary" onclick="markSpecs({{ job.id }}, this)">Mark Specs Checked</button>
+                            <button class="btn btn-outline-secondary" onclick="confirmMaterials({{ job.id }}, this)">Confirm Materials</button>
+                            <button class="btn btn-outline-secondary" onclick="viewDetails({{ job.id }})">View Job Details</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs %}
+                        <div class="text-muted">Awaiting new job cards. Specs and files will appear here as soon as a job is created.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-priority" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Pending</div>
+                                <div class="fw-bold fs-4">{{ pending_jobs|length }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Priority Set</div>
+                                <div class="fw-bold fs-4">{{ priority_set_count }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in pending_jobs %}
+                    <div class="job-card mb-2">
+                        <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                        <div class="row g-2 align-items-center mt-2">
+                            <div class="col-md-6">
+                                <select class="form-select priority-select">
+                                    <option value="normal" {% if job.priority_level == 'normal' %}selected{% endif %}>Normal</option>
+                                    <option value="due_soon" {% if job.priority_level == 'due_soon' %}selected{% endif %}>Due Soon</option>
+                                    <option value="overdue" {% if job.priority_level == 'overdue' %}selected{% endif %}>Overdue</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-outline-primary w-100" onclick="setPriority({{ job.id }}, this)">Save Priority</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs %}
+                        <div class="text-muted">Priority board is ready. New jobs will appear here for ranking.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-coord" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Pending</div>
+                                <div class="fw-bold fs-4">{{ pending_jobs|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in pending_jobs %}
+                    <div class="job-card mb-2">
+                        <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                        <div class="row g-2 align-items-center mt-2">
+                            <div class="col-md-4">
+                                <select class="form-select coord-dept">
+                                    <option value="">Select Department</option>
+                                    <option value="printing">Printing</option>
+                                    
+                                    
+                                    <option value="cmt">CMT</option>
+                                    <option value="technician">Technicians</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" class="form-control coord-note" placeholder="Coordination note">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-primary w-100" onclick="sendCoordination({{ job.id }}, this)">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs %}
+                        <div class="text-muted">Coordination hub is ready. Use it to send notes when jobs arrive.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-tech-assign" role="tabpanel">
+                    <div class="job-card mb-3 standalone-task-card">
+                        <div class="fw-bold mb-2"><i class="fas fa-plus-circle me-2"></i>Create Technician Task (No Admin Job)</div>
+                        <div class="text-muted mb-2">Use this for internal work that starts directly from the supervisor.</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <input type="text" class="form-control standalone-task-title" placeholder="Task title (required)">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="date" class="form-control standalone-due-date">
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select standalone-tech-option tech-option">
+                                    <option value="">Select technician work option</option>
+                                    <option value="package">Packaging</option>
+                                    <option value="weld">Welding</option>
+                                    <option value="install">Installation</option>
+                                    <option value="other">Other Technician Work</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-12">
+                                <input type="text" class="form-control standalone-routing-note" placeholder="Instructions / routing note">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-12">
+                                <textarea class="form-control standalone-task-details" rows="2" placeholder="Task details"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-2 tech-weld" style="display:none;">
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-type" placeholder="Welding type (required)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-material" placeholder="Material (required)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-measure" placeholder="Measurements (required)">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-2 tech-other" style="display:none;">
+                            <div class="col-md-12">
+                                <input type="text" class="form-control tech-other-details" placeholder="Other technician details (required)">
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-center mt-2">
+                            <div class="col-md-9">
+                                <input type="text" class="form-control standalone-materials" placeholder="Required materials (comma separated)">
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-outline-primary w-100" onclick="createTechnicianTask(this)">Create Task</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in pending_jobs %}
+                    <div class="job-card mb-3" data-job-id="{{ job.id }}">
+                        <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control routing-note" placeholder="Technician instructions / notes (required)">
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-outline-secondary w-100" onclick="viewDetails({{ job.id }})">View Details</button>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-6">
+                                <select class="form-select technician-option tech-option">
+                                    <option value="">Select technician work option</option>
+                                    <option value="package">Packaging</option>
+                                    <option value="weld">Welding</option>
+                                    <option value="install">Installation</option>
+                                    
+                                    <option value="other">Other Technician Work</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn-route w-100" onclick="routeJob({{ job.id }}, this)">Assign</button>
+                            </div>
+                        </div>
+                        <select class="form-select process-select" style="display:none;">
+                            <option value="technician" selected>Technician</option>
+                        </select>
+                        <div class="row g-2 align-items-center mt-2">
+                            <div class="col-md-12">
+                                <div class="fw-bold mb-1">Required Materials (check all that apply)</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <label class="badge-soft"><input type="checkbox" class="mat-item" value="Tools"> Tools</label>
+                                    <label class="badge-soft"><input type="checkbox" class="mat-item" value="Hardware"> Hardware</label>
+                                    <label class="badge-soft"><input type="checkbox" class="mat-item" value="Packaging"> Packaging</label>
+                                    <label class="badge-soft"><input type="checkbox" class="mat-item" value="Vehicle"> Vehicle</label>
+                                    <label class="badge-soft"><input type="checkbox" class="mat-item" value="Safety Gear"> Safety Gear</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mt-2 tech-weld" style="display:none;">
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-type" placeholder="Welding type (required)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-material" placeholder="Material (required)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control tech-weld-measure" placeholder="Measurements (required)">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-2 tech-other" style="display:none;">
+                            <div class="col-md-12">
+                                <input type="text" class="form-control tech-other-details" placeholder="Other technician details (required)">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not pending_jobs %}
+                        <div class="text-muted">No jobs waiting for technician assignment.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-returns" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Returned Jobs</div>
+                                <div class="fw-bold fs-4">{{ returned_jobs|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in returned_jobs %}
+                    <div class="job-card mb-2">
+                        <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                        <div class="text-muted mb-2">Return Reason: {{ job.return_reason or 'No reason provided' }}</div>
+                        <div class="text-muted mb-2">Return To: {{ (job.return_to_stage or '')|replace('_',' ')|title }}</div>
+                        <div class="text-muted mb-2">Returned At: {{ job.returned_at.strftime('%d/%m/%Y %H:%M') if job.returned_at else 'N/A' }}</div>
+                        <div class="text-muted mb-2">Current Stage: {{ (job.current_stage or '')|replace('_',' ')|title }}</div>
+                        <button class="btn btn-outline-primary" onclick="acknowledgeReturn({{ job.id }}, this)" {% if job.return_acknowledged %}disabled{% endif %}>
+                            {{ 'Acknowledged' if job.return_acknowledged else 'Acknowledge Return' }}
+                        </button>
+                        <button class="btn btn-outline-secondary ms-2" onclick="viewDetails({{ job.id }})">View Job Details</button>
+                    </div>
+                    {% endfor %}
+                    {% if not returned_jobs %}
+                        <div class="text-muted">No returns logged yet. Any returned job will appear here for follow-up.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-dispatch-review" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Waiting Review</div>
+                                <div class="fw-bold fs-4">{{ dispatch_review_jobs|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for job in dispatch_review_jobs %}
+                    <div class="job-card mb-2" data-job-id="{{ job.id }}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                            <span class="badge bg-warning text-dark">Ready for Dispatch Review</span>
+                        </div>
+                        <div class="text-muted mb-2">{{ job.product_name }}</div>
+                        <div class="text-muted mb-2"><strong>From:</strong> {{ (job.process_type or '')|replace('_', ' ')|title }}</div>
+                        <div class="text-muted mb-2"><strong>Materials:</strong> {{ job.required_materials or 'Not specified' }}</div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-md-3">
+                                <button class="btn btn-success w-100" onclick="approveDispatchReview({{ job.id }}, this)">Approve & Complete</button>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select return-stage">
+                                    <option value="printing">Return to Printing</option>
+                                    <option value="cmt">Return to CMT</option>
+                                    <option value="technician">Return to Technician</option>
+                                    <option value="admin">Return to Admin</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control return-reason" placeholder="Reason for return">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-danger w-100" onclick="returnDispatchReview({{ job.id }}, this)">Return</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not dispatch_review_jobs %}
+                        <div class="text-muted">No jobs waiting for dispatch review.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-blockers" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <div class="panel-card p-2">
+                                <div class="text-muted">Blockers Reported</div>
+                                <div class="fw-bold fs-4">{{ blocker_count }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="job-card mb-3 report-card">
+                        <div class="fw-bold mb-2">Weekly Report</div>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <input type="date" class="form-control" id="weekStart">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="date" class="form-control" id="weekEnd">
+                            </div>
+                            <div class="col-md-12 mt-2">
+                                <textarea class="form-control" id="weeklySummary" rows="2" placeholder="Weekly summary"></textarea>
+                            </div>
+                            <div class="col-md-12 mt-2">
+                                <textarea class="form-control" id="weeklyBlockers" rows="2" placeholder="Blockers encountered"></textarea>
+                            </div>
+                            <div class="col-md-12 mt-2">
+                                <textarea class="form-control" id="weeklyMaterials" rows="2" placeholder="Materials issues"></textarea>
+                            </div>
+                            <div class="col-md-12 mt-2">
+                                <textarea class="form-control" id="weeklyNeeds" rows="2" placeholder="Needs / requests"></textarea>
+                            </div>
+                            <div class="col-md-6 mt-2">
+                                <input type="text" class="form-control" id="weeklySignature" placeholder="Typed signature (full name)">
+                            </div>
+                            <div class="col-md-6 mt-2 d-flex align-items-center">
+                                <div class="small text-muted">Logged account: {{ current_user.username }}</div>
+                            </div>
+                            <div class="col-md-3 mt-2">
+                                <button class="btn btn-outline-primary w-100" onclick="submitWeeklyReport(this)">Submit Report</button>
+                            </div>
+                            <div class="col-md-9 mt-2 d-flex align-items-center">
+                                <div id="weeklyStatus" class="small text-muted"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="job-card mb-3 report-card">
+                        <div class="fw-bold mb-2">Message Admin</div>
+                        <div class="row g-2">
+                            <div class="col-md-9">
+                                <input type="text" class="form-control" id="adminMessage" placeholder="Message to admin">
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-outline-danger w-100" onclick="sendAdminMessage(this)">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fw-bold mb-2">Recent Reports</div>
+                    {% for r in recent_weekly_reports %}
+                        <div class="text-muted mb-2">
+                            Week {{ r.week_start }} - {{ r.week_end }}: {{ r.summary or 'No summary' }}
+                            <div class="small">Signed: {{ r.signature or 'Not signed' }} | Logged account: {{ r.reporter.username if r.reporter else 'Unknown' }}</div>
+                        </div>
+                    {% endfor %}
+                    {% if not recent_weekly_reports %}
+                        <div class="text-muted">No weekly reports submitted yet.</div>
+                    {% endif %}
+                    <div class="fw-bold mt-3 mb-2">Department Reports (Sent to Supervisor)</div>
+                    {% for r in department_reports %}
+                        <div class="job-card mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-bold">{{ r.department.replace('_', ' ')|title }} | Week {{ r.week_start }} - {{ r.week_end }}</div>
+                                <span class="badge {% if r.forwarded_to_admin %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                    {% if r.forwarded_to_admin %}Forwarded{% else %}Pending Forward{% endif %}
+                                </span>
+                            </div>
+                            <div class="text-muted small">Signed: {{ r.signature or 'Not signed' }} | Logged account: {{ r.reporter.username if r.reporter else 'Unknown' }}</div>
+                            <div class="text-muted">{{ r.summary or 'No summary provided' }}</div>
+                            <div class="text-muted small">Blockers: {{ r.blockers or 'None' }} | Needs: {{ r.needs or 'None' }}</div>
+                            {% if not r.forwarded_to_admin %}
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="forwardDepartmentReport({{ r.id }}, this)">Forward to Admin</button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    {% if not department_reports %}
+                        <div class="text-muted">No department reports submitted yet.</div>
+                    {% endif %}
+                </div>
+                <div class="tab-pane fade" id="tab-all-jobs" role="tabpanel">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-9">
+                            <input id="supervisor-search-q" class="form-control" placeholder="Search by job number, company, or contact person">
+                        </div>
+                        <div class="col-md-3">
+                            <button id="supervisor-search-btn" class="btn btn-outline-primary w-100">Search</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Job #</th>
+                                    <th>Company</th>
+                                    <th>Contact</th>
+                                    <th>Product</th>
+                                    <th>Stage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supervisor-search-results">
+                                <tr><td colspan="5" class="text-muted">Click Search to load all jobs or enter a filter.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if pending_jobs %}
+            {% for job in pending_jobs %}
+            <div class="job-card" data-job-id="{{ job.id }}">
+                <div class="route-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">{{ job.job_number }} - {{ job.company_name }}</div>
+                        <div class="text-muted small">{{ job.product_name or 'No product name' }}</div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#route-job-body-{{ job.id }}">
+                        Open Job Form
+                    </button>
+                </div>
+                <div class="collapse" id="route-job-body-{{ job.id }}">
+                <div class="mb-2 text-muted">{{ job.product_name }}</div>
+                <div class="mb-2">
+                    {% if job.admin_note %}
+                        <span class="badge-soft">Admin Note: {{ job.admin_note }}</span>
+                    {% else %}
+                        <span class="badge-soft">Admin Note: Not provided</span>
+                    {% endif %}
+                </div>
+                <div class="mb-2">
+                    <textarea class="form-control admin-note-edit" rows="2" placeholder="Edit admin note for supervisor (optional)">{{ job.admin_note or '' }}</textarea>
+                    <div class="d-flex justify-content-end mt-2">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="saveAdminNote({{ job.id }}, this)">Save Admin Note</button>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <span class="badge-soft">Due: {{ job.due_date.strftime('%d/%m/%Y') if job.due_date else 'Not set' }}</span>
+                </div>
+                <div class="row g-2 align-items-center mb-2">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control routing-note" placeholder="Routing note / instructions for the next department">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-secondary w-100" onclick="viewDetails({{ job.id }})">View Details</button>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-6">
+                        <select class="form-select process-select">
+                            <option value="eco_solvent" {% if job.process_type == 'eco_solvent' %}selected{% endif %}>Eco-Solvent Printing</option>
+                            <option value="dye_sublimation" {% if job.process_type == 'dye_sublimation' %}selected{% endif %}>Dye-Sublimation Printing</option>
+                            <option value="paper_print" {% if job.process_type == 'paper_print' %}selected{% endif %}>Paper Print</option>
+                            <option value="cmt" {% if job.process_type == 'cmt' %}selected{% endif %}>CMT (Cut Make Trim)</option>
+                            <option value="technician" {% if job.process_type == 'technician' %}selected{% endif %}>Straight to Technicians</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn-route w-100" onclick="routeJob({{ job.id }}, this)">Route</button>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2 eco-options" {% if job.process_type != 'eco_solvent' %}style="display:none;"{% endif %}>
+                    <div class="col-md-6">
+                        <select class="form-select eco-option">
+                            <option value="">Eco Work Option</option>
+                            <option value="design_only" {% if job.eco_work_option == 'design_only' %}selected{% endif %}>Design Only</option>
+                            <option value="print_only" {% if job.eco_work_option == 'print_only' %}selected{% endif %}>Print Only</option>
+                            <option value="design_and_print" {% if job.eco_work_option == 'design_and_print' %}selected{% endif %}>Design + Print</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2 dye-options" {% if job.process_type != 'dye_sublimation' %}style="display:none;"{% endif %}>
+                    <div class="col-md-6">
+                        <select class="form-select dye-option">
+                            <option value="">Dye Work Option</option>
+                            <option value="print_only" {% if job.dye_work_option == 'print_only' %}selected{% endif %}>Print Only</option>
+                            <option value="press_only" {% if job.dye_work_option == 'press_only' %}selected{% endif %}>Press Only</option>
+                            <option value="print_and_press" {% if job.dye_work_option == 'print_and_press' %}selected{% endif %}>Print + Press</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2 paper-options" {% if job.process_type != 'paper_print' %}style="display:none;"{% endif %}>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold mb-1">Paper Print Work Option</label>
+                        <select class="form-select paper-option">
+                            <option value="">Select work option</option>
+                            <option value="paper_books" {% if job.paper_work_option == 'paper_books' %}selected{% endif %}>Books</option>
+                            <option value="paper_receipts" {% if job.paper_work_option == 'paper_receipts' %}selected{% endif %}>Receipt Books</option>
+                            <option value="paper_tickets" {% if job.paper_work_option == 'paper_tickets' %}selected{% endif %}>Tickets</option>
+                            <option value="paper_other" {% if job.paper_work_option == 'paper_other' %}selected{% endif %}>Other Paper Prints</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2 technician-options" {% if job.process_type != 'technician' %}style="display:none;"{% endif %}>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold mb-1">Technician Work Option</label>
+                        <select class="form-select technician-option tech-option">
+                            <option value="">Select work option</option>
+                            <option value="package" {% if job.technician_work_option == 'package' %}selected{% endif %}>Packaging</option>
+                            <option value="weld" {% if job.technician_work_option == 'weld' %}selected{% endif %}>Welding</option>
+                            <option value="install" {% if job.technician_work_option == 'install' %}selected{% endif %}>Installation</option>
+                            <option value="other" {% if job.technician_work_option == 'other' %}selected{% endif %}>Other Technician Work</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mt-2 tech-weld" {% if job.process_type != 'technician' or job.technician_work_option != 'weld' %}style="display:none;"{% endif %}>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control tech-weld-type" placeholder="Welding type (required)" value="{{ job.technician_welding_type or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control tech-weld-material" placeholder="Material (required)" value="{{ job.technician_welding_material or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control tech-weld-measure" placeholder="Measurements (required)" value="{{ job.technician_welding_measurements or '' }}">
+                    </div>
+                </div>
+                <div class="row g-2 mt-2 tech-other" {% if job.process_type != 'technician' or job.technician_work_option != 'other' %}style="display:none;"{% endif %}>
+                    <div class="col-md-12">
+                        <input type="text" class="form-control tech-other-details" placeholder="Other technician details (required)" value="{{ job.technician_other_details or '' }}">
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2">
+                    <div class="col-md-12">
+                        <div class="fw-bold mb-1">Required Materials (check all that apply)</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Vinyl"> Vinyl</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Fabric"> Fabric</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Ink"> Ink</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Thread"> Thread</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Transfer Paper"> Transfer Paper</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Heat Press"> Heat Press</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Cutting"> Cutting</label>
+                            <label class="badge-soft"><input type="checkbox" class="mat-item" value="Packaging"> Packaging</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2">
+                    <div class="col-md-8">
+                        <input type="file" class="form-control design-file" accept=".jpg,.jpeg,.png,.pdf,.ai,.psd">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-primary w-100" onclick="uploadDesign({{ job.id }}, this)">Add Design</button>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-2">
+                    <div class="col-md-3">
+                        <input type="date" class="form-control new-due-date">
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" class="form-control reschedule-reason" placeholder="Reason for reschedule (optional)">
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-secondary w-100" onclick="rescheduleJob({{ job.id }}, this)">Reschedule</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center text-muted py-4">Routing queue is clear. New jobs will appear here automatically.</div>
+        {% endif %}
+    </div>
+
+    {% include 'components/notification_panel.html' %}
+
+    <!-- Job Details Modal -->
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Job Card Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="detailsContent" class="text-muted">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = new Intl.DateTimeFormat('en-ZA', {
+                timeZone: 'Africa/Johannesburg',
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            }).format(now);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('process-select')) {
+                const card = e.target.closest('.job-card');
+                const ecoRow = card.querySelector('.eco-options');
+                const dyeRow = card.querySelector('.dye-options');
+                const paperRow = card.querySelector('.paper-options');
+                const techRow = card.querySelector('.technician-options');
+                if (ecoRow) {
+                    ecoRow.style.display = e.target.value === 'eco_solvent' ? '' : 'none';
+                }
+                if (dyeRow) {
+                    dyeRow.style.display = e.target.value === 'dye_sublimation' ? '' : 'none';
+                }
+                if (paperRow) {
+                    paperRow.style.display = e.target.value === 'paper_print' ? '' : 'none';
+                }
+                if (techRow) {
+                    techRow.style.display = e.target.value === 'technician' ? '' : 'none';
+                }
+                if (e.target.value !== 'technician') {
+                    const weldRow = card.querySelector('.tech-weld');
+                    const otherRow = card.querySelector('.tech-other');
+                    if (weldRow) weldRow.style.display = 'none';
+                    if (otherRow) otherRow.style.display = 'none';
+                }
+            }
+            if (e.target.classList.contains('tech-option')) {
+                const card = e.target.closest('.job-card');
+                if (!card) return;
+                const val = e.target.value;
+                const weldRow = card.querySelector('.tech-weld');
+                const otherRow = card.querySelector('.tech-other');
+                if (weldRow) weldRow.style.display = val === 'weld' ? '' : 'none';
+                if (otherRow) otherRow.style.display = val === 'other' ? '' : 'none';
+            }
+        });
+
+        function setMenuGroup(group) {
+            const items = document.querySelectorAll('#supervisorTabs .nav-item');
+            const menuButtons = document.querySelectorAll('.menu-btn');
+            menuButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.menu === group));
+
+            let firstVisibleTab = null;
+            items.forEach(item => {
+                const visible = item.dataset.group === group;
+                item.style.display = visible ? '' : 'none';
+                const btn = item.querySelector('button.nav-link');
+                if (visible && !firstVisibleTab) firstVisibleTab = btn;
+            });
+
+            const activeTab = document.querySelector('#supervisorTabs .nav-link.active');
+            const activeContainer = activeTab ? activeTab.closest('.nav-item') : null;
+            if (!activeContainer || activeContainer.dataset.group !== group) {
+                if (firstVisibleTab) {
+                    bootstrap.Tab.getOrCreateInstance(firstVisibleTab).show();
+                }
+            }
+        }
+
+        function quickOpenTab(tabId, group) {
+            setMenuGroup(group);
+            const targetBtn = document.querySelector(`#supervisorTabs button[data-bs-target="#${tabId}"]`);
+            if (targetBtn) {
+                bootstrap.Tab.getOrCreateInstance(targetBtn).show();
+            }
+        }
+
+        setMenuGroup('operations');
+
+        function refreshBadges() {
+            fetch('/production_supervisor/api/badges')
+                .then(r => r.json())
+                .then(d => {
+                    if (d.error) return;
+                    const map = {
+                        'badge-dispatch-review': d.dispatch_review,
+                        'badge-priority': d.priority,
+                        'badge-returns': d.returns,
+                        'badge-blockers': d.blockers,
+                        'badge-coord': d.coord
+                    };
+                    Object.keys(map).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = map[id];
+                    });
+                    const pending = d.pending;
+                    const specsBadge = document.querySelector('#tab-specs .badge');
+                    if (specsBadge) specsBadge.textContent = pending;
+                })
+                .catch(() => {});
+        }
+
+        setInterval(refreshBadges, 8000);
+
+        function routeJob(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const select = card.querySelector('.process-select');
+            const processType = select.value;
+            const routingNote = card.querySelector('.routing-note')?.value || '';
+            const adminNote = card.querySelector('.admin-note-edit')?.value || '';
+            const materials = Array.from(card.querySelectorAll('.mat-item:checked')).map(x => x.value).join(', ');
+            const ecoOption = card.querySelector('.eco-option')?.value || '';
+            const dyeOption = card.querySelector('.dye-option')?.value || '';
+            const paperOption = card.querySelector('.paper-option')?.value || '';
+            const techOption = card.querySelector('.technician-option')?.value || '';
+            const techWeldType = card.querySelector('.tech-weld-type')?.value || '';
+            const techWeldMaterial = card.querySelector('.tech-weld-material')?.value || '';
+            const techWeldMeasure = card.querySelector('.tech-weld-measure')?.value || '';
+            const techOtherDetails = card.querySelector('.tech-other-details')?.value || '';
+            btn.disabled = true;
+            fetch(`/production_supervisor/route_job/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    process_type: processType,
+                    routing_note: routingNote,
+                    required_materials: materials,
+                    admin_note: adminNote,
+                    eco_option: ecoOption,
+                    dye_option: dyeOption,
+                    paper_option: paperOption,
+                    technician_option: techOption,
+                    technician_welding_type: techWeldType,
+                    technician_welding_material: techWeldMaterial,
+                    technician_welding_measurements: techWeldMeasure,
+                    technician_other_details: techOtherDetails
+                })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    card.remove();
+                } else {
+                    alert(data.error || 'Unable to route job');
+                    btn.disabled = false;
+                }
+            }).catch(() => {
+                alert('Unable to route job');
+                btn.disabled = false;
+            });
+        }
+
+        function createTechnicianTask(btn) {
+            const card = btn.closest('.standalone-task-card');
+            const taskTitle = card.querySelector('.standalone-task-title')?.value || '';
+            const dueDate = card.querySelector('.standalone-due-date')?.value || '';
+            const routingNote = card.querySelector('.standalone-routing-note')?.value || '';
+            const taskDetails = card.querySelector('.standalone-task-details')?.value || '';
+            const requiredMaterials = card.querySelector('.standalone-materials')?.value || '';
+            const technicianOption = card.querySelector('.standalone-tech-option')?.value || '';
+            const technicianWeldingType = card.querySelector('.tech-weld-type')?.value || '';
+            const technicianWeldingMaterial = card.querySelector('.tech-weld-material')?.value || '';
+            const technicianWeldingMeasurements = card.querySelector('.tech-weld-measure')?.value || '';
+            const technicianOtherDetails = card.querySelector('.tech-other-details')?.value || '';
+
+            if (!taskTitle.trim()) {
+                alert('Task title is required.');
+                return;
+            }
+
+            btn.disabled = true;
+            fetch('/production_supervisor/create_technician_task', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    task_title: taskTitle,
+                    due_date: dueDate,
+                    routing_note: routingNote,
+                    task_details: taskDetails,
+                    required_materials: requiredMaterials,
+                    technician_option: technicianOption,
+                    technician_welding_type: technicianWeldingType,
+                    technician_welding_material: technicianWeldingMaterial,
+                    technician_welding_measurements: technicianWeldingMeasurements,
+                    technician_other_details: technicianOtherDetails
+                })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    alert(`Technician task ${data.job_number} created.`);
+                    card.querySelectorAll('input, textarea, select').forEach(el => {
+                        if (el.type === 'checkbox') {
+                            el.checked = false;
+                        } else {
+                            el.value = '';
+                        }
+                    });
+                    const weldRow = card.querySelector('.tech-weld');
+                    const otherRow = card.querySelector('.tech-other');
+                    if (weldRow) weldRow.style.display = 'none';
+                    if (otherRow) otherRow.style.display = 'none';
+                } else {
+                    alert(data.error || 'Unable to create technician task');
+                }
+                btn.disabled = false;
+            }).catch(() => {
+                alert('Unable to create technician task');
+                btn.disabled = false;
+            });
+        }
+
+
+        function viewDetails(jobId) {
+            fetch(`/production_supervisor/job_details/${jobId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+                    const rows = [
+                        ['Job Number', data.job_number],
+                        ['Company', data.company_name],
+                        ['Contact', data.contact_person],
+                        ['Telephone', data.telephone],
+                        ['Email', data.email],
+                        ['Order Date', data.order_date],
+                        ['Due Date', data.due_date],
+                        ['Product', data.product_name],
+                        ['Product Code', data.product_code],
+                        ['Material', data.product_material],
+                        ['Dimensions', data.product_dimensions],
+                        ['Quantity', data.product_quantity],
+                        ['Payment Status', data.payment_status],
+                        ['Process Type', data.process_type],
+                        ['Description', data.product_description || ''],
+                        ['Admin Note', data.admin_note || ''],
+                        ['Supervisor Note', data.supervisor_note || ''],
+                        ['Required Materials', data.required_materials || ''],
+                        ['Pixelation', data.pixelation_issues || 'No issues noted']
+                    ];
+                    let html = '<div class="table-responsive"><table class="table table-sm">';
+                    rows.forEach(([k,v]) => {
+                        html += `<tr><th style="width:180px;">${k}</th><td>${v || ''}</td></tr>`;
+                    });
+                    if (data.client_design_url) {
+                        html += `<tr><th>Client Design</th><td><a href="${data.client_design_url}" target="_blank">View File</a></td></tr>`;
+                    }
+                    if (data.supervisor_design_url) {
+                        html += `<tr><th>Supervisor Design</th><td><a href="${data.supervisor_design_url}" target="_blank">View File</a></td></tr>`;
+                    }
+                    html += '</table></div>';
+                    document.getElementById('detailsContent').innerHTML = html;
+                    const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+                    modal.show();
+                })
+                .catch(() => alert('Unable to load job details'));
+        }
+
+        function saveAdminNote(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const adminNote = card.querySelector('.admin-note-edit')?.value || '';
+            if (!adminNote.trim()) {
+                alert('Please enter an admin note.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/update_admin_note/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ admin_note: adminNote })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Admin note updated.');
+                } else {
+                    alert(data.error || 'Unable to update note');
+                }
+                btn.disabled = false;
+            })
+            .catch(() => {
+                alert('Unable to update note');
+                btn.disabled = false;
+            });
+        }
+
+        function uploadDesign(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const fileInput = card.querySelector('.design-file');
+            if (!fileInput || !fileInput.files.length) {
+                alert('Please select a design file.');
+                return;
+            }
+            const formData = new FormData();
+            formData.append('design_file', fileInput.files[0]);
+            btn.disabled = true;
+            fetch(`/production_supervisor/add_design/${jobId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Design uploaded successfully.');
+                    fileInput.value = '';
+                } else {
+                    alert(data.error || 'Unable to upload design');
+                }
+                btn.disabled = false;
+            })
+            .catch(() => {
+                alert('Unable to upload design');
+                btn.disabled = false;
+            });
+        }
+
+        function rescheduleJob(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const dateInput = card.querySelector('.new-due-date');
+            const reasonInput = card.querySelector('.reschedule-reason');
+            const newDueDate = dateInput.value;
+            const reason = reasonInput.value;
+            if (!newDueDate) {
+                alert('Please select a new due date.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/reschedule/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ new_due_date: newDueDate, reason })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    const badge = card.querySelector('.badge-soft');
+                    if (badge) {
+                        const parts = newDueDate.split('-');
+                        badge.textContent = `Due: ${parts[2]}/${parts[1]}/${parts[0]}`;
+                    }
+                    btn.disabled = false;
+                } else {
+                    alert(data.error || 'Unable to reschedule');
+                    btn.disabled = false;
+                }
+            }).catch(() => {
+                alert('Unable to reschedule');
+                btn.disabled = false;
+            });
+        }
+
+        function markSpecs(jobId, btn) {
+            btn.disabled = true;
+            const card = btn ? btn.closest('.job-card') : null;
+            const pixelated = card ? card.querySelector('.pixelated-flag')?.checked : false;
+            const pixelationNote = card ? (card.querySelector('.pixelation-note')?.value || '') : '';
+            fetch(`/production_supervisor/update_specs/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pixelated, pixelation_note: pixelationNote })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        btn.textContent = 'Specs Checked';
+                    } else {
+                        alert(data.error || 'Unable to update specs');
+                        btn.disabled = false;
+                    }
+                })
+                .catch(() => {
+                    alert('Unable to update specs');
+                    btn.disabled = false;
+                });
+        }
+
+        function confirmMaterials(jobId, btn) {
+            btn.disabled = true;
+            fetch(`/production_supervisor/confirm_materials/${jobId}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        btn.textContent = 'Materials Confirmed';
+                    } else {
+                        alert(data.error || 'Unable to confirm materials');
+                        btn.disabled = false;
+                    }
+                })
+                .catch(() => {
+                    alert('Unable to confirm materials');
+                    btn.disabled = false;
+                });
+        }
+
+        function setPriority(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const select = card.querySelector('.priority-select');
+            const level = select ? select.value : 'normal';
+            btn.disabled = true;
+            fetch(`/production_supervisor/set_priority/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ priority_level: level })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    btn.textContent = 'Saved';
+                    setTimeout(() => { btn.textContent = 'Save Priority'; btn.disabled = false; }, 1200);
+                } else {
+                    alert(data.error || 'Unable to set priority');
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                alert('Unable to set priority');
+                btn.disabled = false;
+            });
+        }
+
+        function sendCoordination(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const dept = card.querySelector('.coord-dept')?.value || '';
+            const note = card.querySelector('.coord-note')?.value || '';
+            if (!dept || !note.trim()) {
+                alert('Please select a department and enter a note.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/coordinate/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ department: dept, note })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    btn.textContent = 'Sent';
+                    card.querySelector('.coord-note').value = '';
+                    setTimeout(() => { btn.textContent = 'Send'; btn.disabled = false; }, 1200);
+                } else {
+                    alert(data.error || 'Unable to send coordination');
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                alert('Unable to send coordination');
+                btn.disabled = false;
+            });
+        }
+
+        function approveDispatchReview(jobId, btn) {
+            btn.disabled = true;
+            fetch(`/production_supervisor/approve_dispatch_review/${jobId}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const card = btn.closest('.job-card');
+                        if (card) card.remove();
+                        refreshBadges();
+                    } else {
+                        alert(data.error || 'Unable to approve dispatch review');
+                        btn.disabled = false;
+                    }
+                })
+                .catch(() => {
+                    alert('Unable to approve dispatch review');
+                    btn.disabled = false;
+                });
+        }
+
+        function returnDispatchReview(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const returnTo = card.querySelector('.return-stage')?.value || '';
+            const reason = card.querySelector('.return-reason')?.value || '';
+            if (!reason.trim()) {
+                alert('Return reason is required.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/return_dispatch_review/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ return_to_stage: returnTo, reason: reason.trim() })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (card) card.remove();
+                    refreshBadges();
+                } else {
+                    alert(data.error || 'Unable to return job');
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                alert('Unable to return job');
+                btn.disabled = false;
+            });
+        }
+
+        function acknowledgeReturn(jobId, btn) {
+            btn.disabled = true;
+            fetch(`/production_supervisor/ack_return/${jobId}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        btn.textContent = 'Acknowledged';
+                    } else {
+                        alert(data.error || 'Unable to acknowledge return');
+                        btn.disabled = false;
+                    }
+                })
+                .catch(() => {
+                    alert('Unable to acknowledge return');
+                    btn.disabled = false;
+                });
+        }
+
+        function reportBlocker(jobId, btn) {
+            const card = btn.closest('.job-card');
+            const note = card.querySelector('.blocker-note')?.value || '';
+            if (!note.trim()) {
+                alert('Please enter a blocker note.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/report_blocker/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ note })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    btn.textContent = 'Reported';
+                    card.querySelector('.blocker-note').value = '';
+                    setTimeout(() => { btn.textContent = 'Report to Admin'; btn.disabled = false; }, 1200);
+                } else {
+                    alert(data.error || 'Unable to report blocker');
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                alert('Unable to report blocker');
+                btn.disabled = false;
+            });
+        }
+
+        function submitWeeklyReport(btn) {
+            const weekStart = document.getElementById('weekStart').value;
+            const weekEnd = document.getElementById('weekEnd').value;
+            const summary = document.getElementById('weeklySummary').value;
+            const blockers = document.getElementById('weeklyBlockers').value;
+            const materialsIssues = document.getElementById('weeklyMaterials').value;
+            const needs = document.getElementById('weeklyNeeds').value;
+            const signature = document.getElementById('weeklySignature').value;
+            const status = document.getElementById('weeklyStatus');
+            if (!weekStart || !weekEnd || !signature.trim()) {
+                if (status) status.textContent = 'Week start, week end and typed signature are required.';
+                return;
+            }
+            btn.disabled = true;
+            if (status) status.textContent = 'Submitting report...';
+            fetch(`/production_supervisor/weekly_report`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    week_start: weekStart,
+                    week_end: weekEnd,
+                    summary,
+                    blockers,
+                    materials_issues: materialsIssues,
+                    needs,
+                    signature
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (status) status.textContent = `Weekly report sent by {{ current_user.username }}.`;
+                    document.getElementById('weeklySummary').value = '';
+                    document.getElementById('weeklyBlockers').value = '';
+                    document.getElementById('weeklyMaterials').value = '';
+                    document.getElementById('weeklyNeeds').value = '';
+                    document.getElementById('weeklySignature').value = '';
+                } else {
+                    if (status) status.textContent = data.error || 'Unable to submit report';
+                }
+                btn.disabled = false;
+            })
+            .catch(() => {
+                if (status) status.textContent = 'Unable to submit report';
+                btn.disabled = false;
+            });
+        }
+
+        function forwardDepartmentReport(reportId, btn) {
+            btn.disabled = true;
+            fetch(`/production_supervisor/forward_report_to_admin/${reportId}`, {
+                method: 'POST'
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    btn.textContent = 'Forwarded';
+                } else {
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                btn.disabled = false;
+            });
+        }
+
+        function sendAdminMessage(btn) {
+            const message = document.getElementById('adminMessage').value || '';
+            if (!message.trim()) {
+                alert('Please enter a message.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(`/production_supervisor/message_admin`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Message sent.');
+                    document.getElementById('adminMessage').value = '';
+                } else {
+                    alert(data.error || 'Unable to send message');
+                }
+                btn.disabled = false;
+            })
+            .catch(() => {
+                alert('Unable to send message');
+                btn.disabled = false;
+            });
+        }
+
+        function loadSupervisorJobs(q='', targetId='supervisor-search-results') {
+            const url = '/admin/api/all_jobs' + (q ? '?q=' + encodeURIComponent(q) : '');
+            fetch(url)
+                .then(r => r.json())
+                .then(list => {
+                    const tbody = document.getElementById(targetId);
+                    if (!tbody) return;
+                    tbody.innerHTML = '';
+                    if (!list.length) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-muted">No matching jobs found.</td></tr>';
+                        return;
+                    }
+                    list.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.job_number}</td>
+                            <td>${item.company_name || ''}</td>
+                            <td>${item.contact_person || ''}</td>
+                            <td>${item.product_name || ''}</td>
+                            <td>${(item.current_stage || '').replace('_',' ')}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                })
+                .catch(() => {
+                    const tbody = document.getElementById(targetId);
+                    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-muted">Unable to load jobs.</td></tr>';
+                });
+        }
+
+        document.getElementById('supervisor-search-btn')?.addEventListener('click', () => {
+            const q = document.getElementById('supervisor-search-q')?.value || '';
+            loadSupervisorJobs(q, 'supervisor-search-results');
+        });
+        document.getElementById('supervisor-search-q')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loadSupervisorJobs(e.target.value, 'supervisor-search-results');
+            }
+        });
+        document.getElementById('supervisor-search-btn-quick')?.addEventListener('click', () => {
+            const q = document.getElementById('supervisor-search-q-quick')?.value || '';
+            loadSupervisorJobs(q, 'supervisor-search-results-quick');
+        });
+        document.getElementById('supervisor-search-q-quick')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loadSupervisorJobs(e.target.value, 'supervisor-search-results-quick');
+            }
+        });
+
+        (function loadDeptCompletions() {
+            const ids = ['printing', 'cmt', 'technician'];
+            function render(payload) {
+                const byDept = payload.by_department || {};
+                ids.forEach(d => {
+                    const el = document.getElementById(`dept-kpi-${d}`);
+                    if (el) el.textContent = (byDept[d]?.completed ?? 0);
+                });
+                const cycleEl = document.getElementById('dept-kpi-cycle');
+                const sample = byDept['printing'] || payload.self || {};
+                if (cycleEl && sample.pay_cycle_start && sample.pay_cycle_end) {
+                    cycleEl.textContent = `Performance cycle: ${sample.pay_cycle_start} to payday ${sample.pay_cycle_end} (resets day after payday)`;
+                }
+                const updated = document.getElementById('dept-kpi-updated');
+                if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+            }
+            function load() {
+                fetch('/reports/api/department_kpis?department=production_supervisor&include_all=1')
+                    .then(r => r.json())
+                    .then(data => { if (data && data.success) render(data); })
+                    .catch(() => {});
+            }
+            load();
+            setInterval(load, 20000);
+        })();
+    </script>
+</body>
+</html>
+

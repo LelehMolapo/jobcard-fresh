@@ -1,0 +1,101 @@
+{% if current_user.department not in ['admin', 'production_supervisor'] %}
+<style>
+    .update-supervisor-card {
+        border-radius: 16px;
+        border: 1px solid rgba(31,42,68,0.12);
+        background: linear-gradient(135deg, rgba(77,184,255,0.14), rgba(255,111,177,0.10), rgba(255,209,102,0.14));
+        box-shadow: 0 10px 28px rgba(31,42,68,0.10);
+    }
+    .update-supervisor-card .form-control {
+        border-radius: 12px;
+        border-color: rgba(31,42,68,0.16);
+        background: rgba(255,255,255,0.92);
+    }
+    .update-supervisor-card .btn-outline-primary {
+        border-radius: 12px;
+        font-weight: 700;
+    }
+</style>
+<div class="card p-3 mb-4 update-supervisor-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold"><i class="fas fa-file-signature me-2"></i>Update Supervisor</div>
+        <span class="text-muted small">Logged account: {{ current_user.username }}</span>
+    </div>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="date" class="form-control" id="deptWeekStart" placeholder="Week start">
+        </div>
+        <div class="col-md-3">
+            <input type="date" class="form-control" id="deptWeekEnd" placeholder="Week end">
+        </div>
+        <div class="col-md-6">
+            <input type="text" class="form-control" id="deptSignature" placeholder="Typed signature (full name)">
+        </div>
+        <div class="col-md-12">
+            <textarea class="form-control" id="deptSummary" rows="2" placeholder="Weekly summary"></textarea>
+        </div>
+        <div class="col-md-6">
+            <textarea class="form-control" id="deptBlockers" rows="2" placeholder="Blockers"></textarea>
+        </div>
+        <div class="col-md-6">
+            <textarea class="form-control" id="deptNeeds" rows="2" placeholder="Needs / support required"></textarea>
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-outline-primary w-100" onclick="submitDepartmentReport(this)">Submit to Supervisor</button>
+        </div>
+        <div class="col-md-9 d-flex align-items-center">
+            <div id="deptReportStatus" class="small text-muted"></div>
+        </div>
+    </div>
+</div>
+<script>
+    function submitDepartmentReport(btn) {
+        const weekStart = document.getElementById('deptWeekStart')?.value || '';
+        const weekEnd = document.getElementById('deptWeekEnd')?.value || '';
+        const signature = document.getElementById('deptSignature')?.value || '';
+        const summary = document.getElementById('deptSummary')?.value || '';
+        const blockers = document.getElementById('deptBlockers')?.value || '';
+        const needs = document.getElementById('deptNeeds')?.value || '';
+        const status = document.getElementById('deptReportStatus');
+
+        if (!weekStart || !weekEnd || !signature.trim()) {
+            if (status) status.textContent = 'Week start, week end and typed signature are required.';
+            return;
+        }
+
+        btn.disabled = true;
+        if (status) status.textContent = 'Submitting report...';
+
+        fetch('/reports/submit_department_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                week_start: weekStart,
+                week_end: weekEnd,
+                summary,
+                blockers,
+                needs,
+                signature
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                if (status) status.textContent = `Sent to supervisor by ${data.submitted_by || 'current account'} at ${data.submitted_at || ''}.`;
+                const ids = ['deptSummary', 'deptBlockers', 'deptNeeds', 'deptSignature'];
+                ids.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            } else {
+                if (status) status.textContent = data.error || 'Unable to submit report.';
+            }
+            btn.disabled = false;
+        })
+        .catch(() => {
+            if (status) status.textContent = 'Unable to submit report.';
+            btn.disabled = false;
+        });
+    }
+</script>
+{% endif %}
